@@ -4,31 +4,31 @@ function AdminPage() {
   const users = [
     {
       id: "1",
-      username: "Bob",
+      email: "bobby-jensen@gmail.com",
       role: "normal user",
       blocked: false,
     },
     {
       id: "2",
-      username: "Magix",
+      email: "magiccarp12@hotmail.com",
       role: "DM",
       blocked: false,
     },
     {
       id: "3",
-      username: "Lorax",
+      email: "loraxxd@gmail.com",
       role: "normal user",
       blocked: true,
     },
     {
       id: "4",
-      username: "Gill",
+      email: "gill-bane@gmail.com",
       role: "normal user",
       blocked: false,
     },
     {
       id: "5",
-      username: "05",
+      email: "ib123@hotmail.com",
       role: "normal user",
       blocked: false,
     },
@@ -50,28 +50,33 @@ function AdminPage() {
       <header className="bg-main-200 lg:sticky  flex items-center justify-end px-4 lg:px-16 py-4   lg:w-full   lg:top-0  lg:left-0  lg:z-10 ">
         <button className="bg-main-300 text-light-100 px-5 py-1 rounded-2xl hover:bg-light-100 border border-main-300 hover:text-main-300 cursor-pointer">Log out</button>
       </header>
-      <main className="my-10">
+      <main className="my-10 mx-2">
         <h1 className="text-center">Users</h1>
-        <div className="mx-auto w-1/2 rounded-xl overflow-hidden border border-main-200">
-          <table className="mx-auto w-full">
+        <div className="mx-auto w-full md:w-3/4 lg:w-1/2 rounded-xl overflow-hidden border border-main-2000">
+          <table className="w-full table-fixed border-collapse">
+            <colgroup>
+              <col className="w-[50%] md:w-[60%]" />
+              <col className="w-[25%] md:w-[20%]" />
+              <col className="w-[25%] md:w-[20%]" />
+            </colgroup>
             <thead className="bg-main-200 text-main-400 text-left">
-              <tr className="flex w-full">
-                <th className="grow px-4 py-1">Username</th>
-                <th className="w-40 px-4 py-1">Role</th>
-                <th className="w-40 px-4 py-1"></th>
+              <tr>
+                <th className="px-3 md:px-4 py-2">User email</th>
+                <th className="px-2 md:px-4 py-2">Role</th>
+                <th className="px-2 md:px-4 py-2"></th>
               </tr>
             </thead>
             <tbody>
               {userData.map((user) => (
-                <tr key={user.id} className={`flex ${user.blocked ? "bg-light-200" : "bg-light-100"}`}>
-                  <tb className="grow px-4 py-1">{user.username}</tb>
-                  <tb className="w-40 px-4 py-1">
-                    <button className="cursor-pointer" onClick={() => setIsEditRoleOpen(user.id)}>
+                <tr key={user.id} className={`${user.blocked ? "bg-light-200" : "bg-light-100"}`}>
+                  <td className="px-3 md:px-4 py-3 text-xs! md:text-base! break-all align-top">{user.email}</td>
+                  <td className="px-2 md:px-4 py-3 align-top">
+                    <button className="cursor-pointer text-left text-xs! md:text-base!" onClick={() => setIsEditRoleOpen(user.id)}>
                       {user.role}
                     </button>
                     {isEditRoleOpen === user.id && (
-                      <div className=" text-right mr-2 z-50  w-40 rounded-lg border-2 bg-light-100 p-3 shadow-lg">
-                        <div className="flex justify-items-start ">
+                      <div className="mt-2 box-border w-full min-w-0 rounded-lg border-2 bg-light-100 p-2 shadow-lg">
+                        <div className="flex justify-end ">
                           <button className="cursor-pointer" type="button" onClick={() => setIsEditRoleOpen(false)} aria-label="Close menu">
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" className="w-5 h-5 text-dark-100" aria-hidden="true">
                               <path
@@ -85,7 +90,7 @@ function AdminPage() {
                         <ul className="flex flex-col gap-2 ">
                           <li>
                             <button
-                              className="cursor-pointer underline"
+                              className="cursor-pointer underline text-left text-sm! md:text-base!"
                               type="button"
                               onClick={() => {
                                 setRole(user.id, { role: "normal user" });
@@ -98,7 +103,7 @@ function AdminPage() {
 
                           <li>
                             <button
-                              className="cursor-pointer underline"
+                              className="cursor-pointer underline text-sm! md:text-base!"
                               type="button"
                               onClick={() => {
                                 setRole(user.id, { role: "DM" });
@@ -111,7 +116,7 @@ function AdminPage() {
 
                           <li>
                             <button
-                              className="cursor-pointer underline"
+                              className="cursor-pointer underline text-sm! md:text-base!"
                               type="button"
                               onClick={() => {
                                 setRole(user.id, { role: "admin" });
@@ -124,12 +129,12 @@ function AdminPage() {
                         </ul>
                       </div>
                     )}
-                  </tb>
-                  <tb className="w-40 px-4 py-1">
-                    <button className="cursor-pointer" onClick={() => toggleBlockUser(user.id)}>
+                  </td>
+                  <td className="px-2 md:px-4 py-3 whitespace-nowrap align-top">
+                    <button className="cursor-pointer text-xs! md:text-base!" onClick={() => toggleBlockUser(user.id)}>
                       {user.blocked ? "Unblock" : "Block"}
                     </button>
-                  </tb>
+                  </td>
                 </tr>
               ))}
             </tbody>
