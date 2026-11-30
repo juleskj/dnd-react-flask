@@ -46,3 +46,27 @@ def logout():
         return "error"
     finally:
         pass
+
+
+@app.route("/api/user")
+def get_users():
+
+    try:
+        db, cursor = dnd.db()
+        q = "SELECT * FROM `users`"
+        cursor.execute(q)
+
+        one_user = cursor.fetchone()
+
+        if one_user is None:
+            return {"error": "User not found"}, 404
+
+        return one_user
+
+    except Exception as ex:
+        ic(ex)
+        return {"error": "Could not fetch user"}, 500
+
+    finally:
+        if "db" in locals():
+            db.close()
