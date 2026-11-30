@@ -5,7 +5,18 @@ import dnd
 from icecream import ic
 
 
+from flask import Flask
+
 app = Flask(__name__)
+
+from routes.wikipedia import wikipedia
+
+
+app.register_blueprint(wikipedia)
+
+
+if __name__ == '__main__':
+    app.run(debug=True)
 
 @app.route('/api/time')
 def get_current_time():
