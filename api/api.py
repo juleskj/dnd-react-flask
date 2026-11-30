@@ -22,11 +22,9 @@ app.secret_key = os.getenv("SECRET_KEY")
 app.register_blueprint(users, url_prefix="/api")
 app.register_blueprint(campaigns, url_prefix="/api")
 app.register_blueprint(sessions, url_prefix="/api")
+app.register_blueprint(wiki)
 
 print(app.url_map)
-
-
-app.register_blueprint(wiki)
 
 
 if __name__ == "__main__":
