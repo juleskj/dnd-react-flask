@@ -35,8 +35,7 @@ def get_users():
     
         if one_user is None:
             return {"error": "User not found"}, 404
-        
-        
+                
         return one_user
 
     except Exception as ex:
