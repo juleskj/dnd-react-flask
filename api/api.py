@@ -11,6 +11,7 @@ load_dotenv()
 from users.api import users
 from campaigns.api import campaigns
 from sessions.api import sessions
+from routes.wikipedia import wiki
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -23,6 +24,13 @@ app.register_blueprint(campaigns, url_prefix="/api")
 app.register_blueprint(sessions, url_prefix="/api")
 
 print(app.url_map)
+
+
+app.register_blueprint(wiki)
+
+
+if __name__ == "__main__":
+    app.run(debug=True)
 
 
 @app.route("/api/time")

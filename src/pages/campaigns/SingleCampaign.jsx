@@ -6,11 +6,14 @@ import AddButton from "../../components/AddButton";
 import SessionsOverview from "../../components/SessionsOverview";
 import { useEffect, useState } from "react";
 import userPermissions from "../../utils/userPermissions";
+import JoinButton from "../../components/JoinButton";
 
 function SingleCampaign() {
   const { slug } = useParams();
   const campaignSlug = slug ?? "";
   const [sessions, setSessions] = useState([]);
+  const [sessionsLoading, setSessionsLoading] = useState(true);
+  const [isInCampaign, setIsInCampaign] = useState(true);
   const { isDM, loading } = userPermissions();
   const [searchParams] = useSearchParams();
 
@@ -24,22 +27,57 @@ function SingleCampaign() {
     }
   }
 
+  async function joinCampaign() {
+    try {
+      const response = await fetch(`/api/join-campaign/${campaign_pk}`, {
+        method: "POST",
+        credentials: "include",
+      });
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "Could not join campaign");
+      }
+
+      setIsInCampaign(true);
+    } catch (error) {
+      console.error("Error joining campaign:", error);
+    }
+  }
+
   useEffect(() => {
     if (!campaign_pk) return;
     async function getSessions() {
       try {
         const response = await fetch(`/api/get-sessions?campaign_pk=${campaign_pk}&limit=3`, { credentials: "include" });
         if (!response.ok) {
-          throw new Error("Could not fetch campaigns");
+          throw new Error("Could not fetch sessions");
         }
 
         const data = await response.json();
         setSessions(data.sessions);
       } catch (error) {
-        console.error("Error fetching campaigns:", error);
+        console.error("Error fetching sessions:", error);
+      } finally {
+        setSessionsLoading(false);
+      }
+    }
+    async function getCampaign() {
+      try {
+        const response = await fetch(`/api/get-campaign/${campaign_pk}`, { credentials: "include" });
+        if (!response.ok) {
+          throw new Error("Could not fetch campaign");
+        }
+
+        const data = await response.json();
+        console.log(data);
+        setIsInCampaign(data.is_user_in_campaign);
+      } catch (error) {
+        console.error("Error fetching campaign:", error);
       }
     }
     getSessions();
+    getCampaign();
   }, [campaign_pk, isDM]);
 
   return (
@@ -48,10 +86,15 @@ function SingleCampaign() {
         <Link className="underline" to="/campaigns">
           Go back
         </Link>
-        <AddButton btnText="Copy link invite" icon="copy" onClick={copyLink} />
+        <div className="flex justify-between">
+          <AddButton btnText="Copy link invite" icon="copy" onClick={copyLink} />
+          {!isInCampaign && <JoinButton onClick={joinCampaign} />}
+        </div>
       </div>
       <section className="grid sm:grid-cols-2 gap-8">
-        {sessions.length < 1 && !loading && isDM ? (
+        {sessionsLoading || loading ? (
+          <p>Loading sessions...</p>
+        ) : sessions.length === 0 && isDM ? (
           <div>
             <AddButton btnText="plan new session" link to={`sessions/new-session?campaign_id=${campaign_pk}`} />
           </div>

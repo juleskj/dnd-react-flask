@@ -25,6 +25,41 @@ def get_campaigns():
             cursor.close()
 
 
+@campaigns.route("/get-campaign/<campaign_pk>")
+def get_campaign(campaign_pk):
+    try:
+        user = session.get("user")
+        campaign_pk = campaign_pk
+        db, cursor = dnd.db()
+        db.start_transaction()
+        q = "SELECT * FROM campaigns WHERE campaign_pk = %s"
+        cursor.execute(q, (campaign_pk,))
+        campaign = cursor.fetchone()
+
+        if not campaign:
+            return {"error": "Campaign not found"}, 404
+
+        q = "SELECT EXISTS ( SELECT * FROM users_in_campaign WHERE campaign_fk = %s AND user_fk = %s ) AS is_user_in_campaign"
+        cursor.execute(q, (campaign_pk, user["user_pk"]))
+        result = cursor.fetchone()
+        is_user_in_campaign = bool(result["is_user_in_campaign"])
+
+        return {"campaign": campaign, "is_user_in_campaign": is_user_in_campaign}, 200
+    except Exception as ex:
+        if "db" in locals():
+            db.rollback()
+
+        if len(ex.args) > 1 and ex.args[1] == 400:
+            return {"error": ex.args[0]}, 400
+
+        return {"error": "System under maintenance"}, 500
+    finally:
+        if "db" in locals():
+            db.close()
+        if "cursor" in locals():
+            cursor.close()
+
+
 @campaigns.route("/create-campaign", methods=["POST"])
 def create_campaign():
     try:
@@ -36,7 +71,7 @@ def create_campaign():
         db.start_transaction()
         q = "INSERT INTO campaigns VALUES(%s, %s)"
         cursor.execute(q, (campaign_pk, campaign_name))
-        q = "INSERT  INTO users_in_campaign VALUES(%s, %s)"
+        q = "INSERT INTO users_in_campaign VALUES(%s, %s)"
         cursor.execute(q, (campaign_pk, user["user_pk"]))
         db.commit()
 
@@ -48,6 +83,29 @@ def create_campaign():
             return {"error": ex.args[0]}, 400
 
         return {"error": "System under maintenance"}, 500
+    finally:
+        if "db" in locals():
+            db.close()
+        if "cursor" in locals():
+            cursor.close()
+
+
+@campaigns.route("/join-campaign/<campaign_pk>", methods=["POST"])
+def join_campaign(campaign_pk):
+    try:
+        campaign_pk = campaign_pk
+        user = session.get("user")
+        db, cursor = dnd.db()
+        q = "INSERT INTO users_in_campaign VALUES(%s, %s)"
+        cursor.execute(
+            q,
+            (campaign_pk, user["user_pk"]),
+        )
+        db.commit()
+        return {"message": "User joined campaign successfully"}, 201
+    except Exception as ex:
+        ic(ex)
+        return {"error": "Could not join campaign"}, 500
     finally:
         if "db" in locals():
             db.close()
