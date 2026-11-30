@@ -1,12 +1,34 @@
 import type { ReactNode } from "react";
 import NavigationWrapper from "../components/navigation/NavigationWrapper.jsx";
 import Footer from "../components/Footer";
+import { useEffect } from "react";
+import { useNavigate } from "react-router";
 
 function MainLayout({ children, headerTitle, color = "purple", css }: { children: ReactNode; headerTitle?: string; color?: "purple" | "teal"; css?: string }) {
   const colors = {
     purple: "bg-accent-100 text-accent-300!",
     teal: "bg-main-300",
   };
+
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    async function isLoggedIn() {
+      try {
+        const response = await fetch("/api/user", {
+          credentials: "include",
+        });
+
+        if (!response.ok) {
+          navigate("/login");
+        }
+      } catch (error) {
+        navigate("/login");
+      }
+    }
+
+    isLoggedIn();
+  }, []);
 
   return (
     <>

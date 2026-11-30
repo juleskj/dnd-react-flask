@@ -1,4 +1,4 @@
-import LoginLayout from "../../components/LoginLayout";
+import LoginLayout from "../../layouts/LoginLayout";
 import LoginForm from "../../components/LoginForm";
 import InputField from "../../components/InputField";
 import wizardSVG from "../../assets/login-wizard.svg";
