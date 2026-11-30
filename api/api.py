@@ -9,10 +9,10 @@ from flask import Flask
 
 app = Flask(__name__)
 
-from routes.wikipedia import wikipedia
+from routes.wikipedia import wiki
 
 
-app.register_blueprint(wikipedia)
+app.register_blueprint(wiki)
 
 
 if __name__ == '__main__':
