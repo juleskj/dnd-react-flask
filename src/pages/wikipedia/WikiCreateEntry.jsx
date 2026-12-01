@@ -13,10 +13,13 @@ import AddWikiCategori from "../../components/wiki/AddWikiCategori";
 
 import AddWikiBlock from "../../components/wiki/AddWikiBlock";
 import Button from "../../components/Button";
+import toSlug from "../../utils/ToSlug";
+
+const newBlock = crypto.randomUUID().replaceAll("-", "");
 
 const ENTRY_DATA = {
   entry_title: "",
-  blocks: [{ id: "first", type: "text", content: "" }], // starts with on textarea
+  blocks: [{ id: newBlock, type: "text", content: "", block_order: "0" }], // starts with on textarea
   details: [],
   links: [],
   categori: null,
@@ -45,43 +48,96 @@ function WikiCreateEntry() {
     localStorage.setItem(entryKey, JSON.stringify(entry));
   }, [entry, entryKey]);
 
+  // when a field gets a change it updates the entry
   function updateField(field, value) {
     setEntry((prev) => ({ ...prev, [field]: value }));
   }
 
-  function handleSave() {
-    console.log("entry:", entry);
-    console.log("images:", imageFiles);
+  // save the entry
+  async function handleSave() {
+    const title = entry.entry_title.trim();
+    const categori = entry.categori;
+    if (!title) return;
+
+    try {
+      const response = await fetch(`/api/create-entries`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          entry_title: title,
+          category_title: categori?.title,
+          category_is_new: categori?.isNew,
+          blocks: JSON.stringify(entry.blocks),
+          details: JSON.stringify(entry.details),
+          links: JSON.stringify(entry.links),
+        }),
+      });
+
+      const data = await response.json();
+      console.log(data);
+
+      if (!response.ok) {
+        throw new Error(data.error || "Failed to create wiki");
+      }
+    } catch {}
   }
 
   return (
-    <MainLayout headerTitle="New content" color="teal" css="lg:grid lg:grid-cols-2 lg:items-start lg:gap-16 md:gap-8 ">
+    <MainLayout
+      headerTitle="New content"
+      color="teal"
+      css="lg:grid lg:grid-cols-2 lg:items-start lg:gap-16 md:gap-8 "
+    >
       <section className="flex flex-col gap-6 *:bg-main-100/20 *:p-2 *:m-0 *:rounded-[10px] items-stretch [&_p]:max-w-[65ch]  relative mb-8 mb:mb-0 lg:mb-0">
         <Breadcrumb></Breadcrumb>
-        <AddWikiCategori categori={entry.categori} onChange={(categori) => updateField("categori", categori)} />
+        <AddWikiCategori
+          categori={entry.categori}
+          onChange={(categori) => updateField("categori", categori)}
+        />
         <InputField
           type="text"
           placeholder="create a title"
           iDhtmlFor="entry-title"
           inputName="entry_title"
           labelText=" Entry title"
-          required
+          required={true}
           color="dark"
           value={entry.entry_title}
           onChange={(e) => updateField("entry_title", e.target.value)}
         ></InputField>
 
-        <AddWikiBlock blocks={entry.blocks} onChange={(blocks) => updateField("blocks", blocks)} imageFiles={imageFiles} setImageFiles={setImageFiles}></AddWikiBlock>
+        <AddWikiBlock
+          blocks={entry.blocks}
+          onChange={(blocks) => updateField("blocks", blocks)}
+          imageFiles={imageFiles}
+          setImageFiles={setImageFiles}
+        ></AddWikiBlock>
 
-        <EntryDetailList editing={true} details={entry.details} onChange={(details) => updateField("details", details)}></EntryDetailList>
+        <EntryDetailList
+          editing={true}
+          details={entry.details}
+          onChange={(details) => updateField("details", details)}
+        ></EntryDetailList>
       </section>
 
-      <section className={`sticky [transition:transform_0.3s_ease-in,0.3s_linear]  ${scrollDirection === "down" ? "top-5" : "top-25"}`}>
-        <ContextLinkWrapper worldSlug={worldSlug} links={entry.links} onChange={(links) => updateField("links", links)} />
+      <section
+        className={`sticky [transition:transform_0.3s_ease-in,0.3s_linear]  ${scrollDirection === "down" ? "top-5" : "top-25"}`}
+      >
+        <ContextLinkWrapper
+          worldSlug={worldSlug}
+          links={entry.links}
+          onChange={(links) => updateField("links", links)}
+        />
       </section>
       {/* see the preview of whats getting saved */}
       {/* <pre className="text-xs">{JSON.stringify({ ...entry }, null, 2)}</pre> */}
-      <Button buttonText="save entry" type="button" onClick={handleSave}></Button>
+      <Button
+        buttonText="save entry"
+        type="button"
+        onClick={handleSave}
+      ></Button>
     </MainLayout>
   );
 }

@@ -1,4 +1,5 @@
 from flask import Blueprint, request, session, jsonify
+import json
 from icecream import ic
 import uuid
 import dnd
@@ -36,7 +37,7 @@ def create_wiki():
         if user:
             try:
                 user_pk = "8813d4956ab74e7bb2b8ff6d43c60f29"
-                data = request.get_json()
+                data = request.get_json(silent=True) or {}
                 wiki_pk = uuid.uuid4().hex
 
                 wiki_title = data.get("wiki_title", "").strip()
@@ -65,41 +66,78 @@ def create_wiki():
 
 
 @wiki.route('/api/create-entries/<slug>', methods=["GET"])
-def create_entries(slug):
-    try:
-
-        name = slug.replace("-", " ")
-        db,cursor = dnd.db()
-        q="SELECT * FROM wiki_overview WHERE wiki_name = %s"
-        cursor.execute(q, (name,))
+@wiki.route('/api/create-entries', methods=["POST"])
+def create_entries(slug = ""):
+    name = slug.replace("-", " ")
+    user = session.get("user", "")
+    user = "true"
+    if request.method == "GET" and user:
         
-        rows = cursor.fetchall()
-        ic(slug, name, rows)
-
-        if not rows:
-            return {"error": "Wiki not found"}, 404
-
-        categories = {}
-        for row in rows:
-            if row["category_pk"] is None:
-                continue  # verden uden kategorier
-
-            cat = categories.setdefault(
-                row["category_pk"],
-                {"id": row["category_pk"], "name": row["category_name"], "entries": []},
-            )
-
-            if row["entry_pk"] is not None:  # kategori uden entries
-                cat["entries"].append(
-                    {"id": row["entry_pk"], "name": row["entry_name"]}
-                )
-        return list(categories.values()), 200
+        try:
+            if not name:
+                raise Exception("no wiki found", 400)
+            db,cursor = dnd.db()
+            q="SELECT * FROM wiki_overview WHERE wiki_name = %s"
+            cursor.execute(q, (name,))
             
-    except Exception as ex:
-        ic(ex)
-        return {"error": str(ex)}, 500
+            rows = cursor.fetchall()
+            ic(slug, name, rows)
+
+            if not rows:
+                return {"error": "Wiki not found"}, 404
+
+            categories = {}
+            for row in rows:
+                if row["category_pk"] is None:
+                    continue  # verden uden kategorier
+
+                cat = categories.setdefault(
+                    row["category_pk"],
+                    {"id": row["category_pk"], "name": row["category_name"], "entries": []},
+                )
+
+                if row["entry_pk"] is not None:  # kategori uden entries
+                    cat["entries"].append(
+                        {"id": row["entry_pk"], "name": row["entry_name"]}
+                    )
+            return list(categories.values()), 200
+                
+        except Exception as ex:
+            ic(ex)
+            return {"error": str(ex)}, 500
+
+        finally:
+            if "cursor" in locals(): cursor.close()
+            if "db" in locals(): db.close()
+
+    if request.method == "POST" and user:
+        try:
+            data = request.get_json(silent=True) or {}
+            entry_title = (data.get("entry_title") or "").strip()
+            entry_categori = (data.get("category_title") or "").strip()
+            is_new_categori = data.get("category_is_new")
+            blocks_json = data.get("blocks")
+            blocks = json.loads(blocks_json)
+            details_json = data.get("details")
+            details = json.loads(details_json)
+            
+            links_json = data.get("links")
+            links = json.loads(links_json)
+
+
+
+
+            entry_pk = uuid.uuid4().hex
+
+
+            if not entry_title:
+                raise Exception( "entry_title is required", 400)
+
     
-    finally:
-        if "cursor" in locals(): cursor.close()
-        if "db" in locals(): db.close()
-    
+            return {"entry_title": entry_title,
+                    "entry_categori": entry_categori,
+                    "is_new_categori":is_new_categori,
+                    "blocks": blocks,"details": details, "links":links}, 201
+        except Exception as ex:
+           ic(ex)
+           return {"error": str(ex)}, 500
