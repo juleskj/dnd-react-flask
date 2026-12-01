@@ -1,87 +1,67 @@
 import { useState } from "react";
-import { CATEGORIES } from "../WikiDummyData";
+
 import AddButton from "../AddButton";
 import InputField from "../InputField";
 import Button from "../Button";
 
-function AddWikiCategori({ categori, onChange, editing = true }) {
+function AddWikiCategori({ categories, category, onChange, editing = true }) {
   // UI-only state
   const [open, setOpen] = useState(false);
-  const [newTitle, setNewTitle] = useState("");
+  const [newName, setNewName] = useState("");
 
-  const [ategories, setCategories] = useState([]);
-  const [loading, setLoading] = useState(true);
-
-  // useEffect(() => {
-  //   fetch("/api/get-categories")
-  //     .then((res) => {
-  //       if (!res.ok) {
-  //         throw new Error("Failed to fetch wikis");
-  //       }
-
-  //       return res.json();
-  //     })
-  //     .then((data) => {
-  //       setCategories(data);
-  //     })
-  //     .catch((error) => {
-  //       console.error(error);
-  //     })
-  //     .finally(() => {
-  //       setLoading(false);
-  //     });
-  // }, []);
-
-  function chooseCategori(category) {
-    onChange({ title: category.title, isNew: false });
+  function chooseCategory(category) {
+    onChange({ category_name: category.category_name, isNew: false });
     setOpen(false);
   }
 
   function createCategori() {
-    const title = newTitle.trim();
-    if (!title) return;
+    const category_name = newName.trim();
+    if (!category_name) return;
 
     // if it already exists, pick the existing one instead of making a duplicate
-    const existing = CATEGORIES.find(
-      (c) => c.title.toLowerCase() === title.toLowerCase(),
+    const existing = categories.find(
+      (category) =>
+        category.category_name.toLowerCase() === category_name.toLowerCase(),
     );
     if (existing) {
-      chooseCategori(existing);
+      chooseCategory(existing);
     } else {
-      onChange({ id: null, title, isNew: true });
+      onChange({ id: null, category_name, isNew: true });
       setOpen(false);
     }
-    setNewTitle("");
+    setNewName("");
   }
 
-  function removeCategori() {
+  function removeCategory() {
     onChange(null); // back to the default
   }
+
+  console.log(categories);
 
   return (
     <div className="flex flex-col gap-2">
       {editing && (
         <AddButton
           css={`
-            ${categori &&
+            ${category &&
             "text-dark-100 border-gray-700 opacity-40 bg-gray-100  disabled:pointer-events-none"} col-span-2 lg:min-w-full
           `}
           btnText="add category"
           onClick={() => setOpen(!open)}
           aria-expanded={open}
-          icon={open && !categori ? "xmark" : "add"}
+          icon={open && !category ? "xmark" : "add"}
         ></AddButton>
       )}
-      {open && !categori && (
+      {open && !category && (
         <div className="flex flex-col gap-2 bg-light-100 rounded-[10px] border-2 border-main-300 p-2">
-          {CATEGORIES.map((category, i) => (
+          {categories.map((category, i) => (
             <button
               key={i}
               type="button"
-              onClick={() => chooseCategori(category)}
+              onClick={() => chooseCategory(category)}
               className="flex items-center justify-between py-1 text-left"
             >
-              {category.title}
+              {category.category_name}
               <svg
                 xmlns="http://www.w3.org/2000/svg"
                 viewBox="0 0 640 640"
@@ -101,16 +81,16 @@ function AddWikiCategori({ categori, onChange, editing = true }) {
               type="text"
               name="new_categori"
               placeholder="Or create a new category..."
-              value={newTitle}
+              value={newName}
               minlength={50}
-              onChange={(e) => setNewTitle(e.target.value)}
+              onChange={(e) => setNewName(e.target.value)}
               color="dark"
             />
             <Button
               buttonType="button"
               buttonText="create"
               onClick={createCategori}
-              disabled={!newTitle.trim()}
+              disabled={!newName.trim()}
             >
               Create
             </Button>
@@ -118,14 +98,14 @@ function AddWikiCategori({ categori, onChange, editing = true }) {
         </div>
       )}
 
-      {categori && (
+      {category && (
         <section className="flex items-center justify-between bg-light-100 rounded-[10px] border-2 border-main-300 px-3 py-1">
-          <p>{categori.title}</p>
+          <p>{category.category_name}</p>
           {editing && (
             <button
               type="button"
-              onClick={removeCategori}
-              aria-label={`Remove category ${categori.title}`}
+              onClick={removeCategory}
+              aria-label={`Remove category ${category.category_name}`}
               className="px-2 text-xl leading-none"
             >
               <svg
