@@ -9,8 +9,31 @@ function AddWikiCategori({ categori, onChange, editing = true }) {
   const [open, setOpen] = useState(false);
   const [newTitle, setNewTitle] = useState("");
 
+  const [ategories, setCategories] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  // useEffect(() => {
+  //   fetch("/api/get-categories")
+  //     .then((res) => {
+  //       if (!res.ok) {
+  //         throw new Error("Failed to fetch wikis");
+  //       }
+
+  //       return res.json();
+  //     })
+  //     .then((data) => {
+  //       setCategories(data);
+  //     })
+  //     .catch((error) => {
+  //       console.error(error);
+  //     })
+  //     .finally(() => {
+  //       setLoading(false);
+  //     });
+  // }, []);
+
   function chooseCategori(category) {
-    onChange({ id: category.id, title: category.title, isNew: false });
+    onChange({ title: category.title, isNew: false });
     setOpen(false);
   }
 
@@ -51,9 +74,9 @@ function AddWikiCategori({ categori, onChange, editing = true }) {
       )}
       {open && !categori && (
         <div className="flex flex-col gap-2 bg-light-100 rounded-[10px] border-2 border-main-300 p-2">
-          {CATEGORIES.map((category) => (
+          {CATEGORIES.map((category, i) => (
             <button
-              key={category.id}
+              key={i}
               type="button"
               onClick={() => chooseCategori(category)}
               className="flex items-center justify-between py-1 text-left"
@@ -75,6 +98,7 @@ function AddWikiCategori({ categori, onChange, editing = true }) {
 
           <div className="grid grid-cols-[2fr_1fr] gap-2 border-t-2 border-main-300  pt-2">
             <InputField
+              type="text"
               name="new_categori"
               placeholder="Or create a new category..."
               value={newTitle}

@@ -25,7 +25,7 @@ function EntryDetailList({ details, onChange, editing }) {
     onChange([
       ...details,
       {
-        id: crypto.randomUUID(),
+        id: crypto.randomUUID().replaceAll("-", ""),
         entry_list_title: title,
         entry_list_value: value,
       },
