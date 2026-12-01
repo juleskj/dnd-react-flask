@@ -1,5 +1,4 @@
 from flask import Blueprint, request, session, jsonify
-
 from icecream import ic
 import uuid
 import dnd
@@ -22,7 +21,7 @@ def create_wiki():
 
                 wiki_worlds = cursor.fetchall()
 
-                return wiki_worlds, 200
+                return list(wiki_worlds), 200
             except Exception as ex:
                 ic(ex)
                 return jsonify({"error": str(ex)}), 500
@@ -61,3 +60,45 @@ def create_wiki():
                     db.close()
 
         return "no user"
+
+
+@wiki.route("/api/create-entries/<slug>", methods=["GET"])
+def create_entries(slug):
+    try:
+
+        name = slug.replace("-", " ")
+        db, cursor = dnd.db()
+        q = "SELECT * FROM wiki_overview WHERE wiki_name = %s"
+        cursor.execute(q, (name,))
+
+        rows = cursor.fetchall()
+        ic(slug, name, rows)
+
+        if not rows:
+            return {"error": "Wiki not found"}, 404
+
+        categories = {}
+        for row in rows:
+            if row["category_pk"] is None:
+                continue  # verden uden kategorier
+
+            cat = categories.setdefault(
+                row["category_pk"],
+                {"id": row["category_pk"], "name": row["category_name"], "entries": []},
+            )
+
+            if row["entry_pk"] is not None:  # kategori uden entries
+                cat["entries"].append(
+                    {"id": row["entry_pk"], "name": row["entry_name"]}
+                )
+        return list(categories.values()), 200
+
+    except Exception as ex:
+        ic(ex)
+        return {"error": str(ex)}, 500
+
+    finally:
+        if "cursor" in locals():
+            cursor.close()
+        if "db" in locals():
+            db.close()
