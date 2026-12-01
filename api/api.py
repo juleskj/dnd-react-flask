@@ -1,10 +1,7 @@
 import time 
 from flask import Flask
 import dnd
-
 from icecream import ic
-
-
 from flask import Flask
 
 app = Flask(__name__)
