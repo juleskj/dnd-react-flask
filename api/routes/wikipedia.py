@@ -118,7 +118,7 @@ def create_entries(slug=""):
         try:
             data = request.get_json(silent=True) or {}
             entry_title = (data.get("entry_title") or "").strip()
-            entry_categori = (data.get("category_title") or "").strip()
+            entry_categori = (data.get("category_name") or "").strip()
             is_new_categori = data.get("category_is_new")
             blocks_json = data.get("blocks")
             blocks = json.loads(blocks_json)
@@ -144,3 +144,26 @@ def create_entries(slug=""):
         except Exception as ex:
             ic(ex)
             return {"error": str(ex)}, 500
+
+
+@wiki.route("/api/get-categories/<wiki_name>", methods=["GET"])
+def get_categories(wiki_name):
+    try:
+        wiki_name = wiki_name.replace("-", " ")
+        db, cursor = dnd.db()
+        q = "SELECT wiki_categories.* FROM wiki_categories INNER JOIN wikipedia ON wiki_categories.wiki_fk = wikipedia.wiki_pk WHERE wikipedia.wiki_name = %s"
+        cursor.execute(q, (wiki_name,))
+
+        categories = cursor.fetchall()
+
+        return list(categories), 200
+
+    except Exception as ex:
+        ic(ex)
+        return {"error": str(ex)}, 500
+
+    finally:
+        if "cursor" in locals():
+            cursor.close()
+        if "db" in locals():
+            db.close()

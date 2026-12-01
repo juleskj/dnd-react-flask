@@ -11,7 +11,7 @@ function WikiWorld() {
   const { slug } = useParams();
   const worldSlug = slug ?? "";
 
-  const [categories, setCategories] = useState([]);
+  const [wikiCategories, setWikiCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -28,7 +28,7 @@ function WikiWorld() {
         if (!res.ok) throw new Error("Failed to fetch wiki");
         return res.json();
       })
-      .then((data) => setCategories(data))
+      .then((data) => setWikiCategories(data))
       .catch((err) => {
         if (err.name === "AbortError") return; // ignoreres
         console.error(err);
@@ -41,7 +41,7 @@ function WikiWorld() {
     return () => controller.abort();
   }, [worldSlug]);
 
-  console.log(categories);
+  console.log(wikiCategories);
 
   if (loading) return null; // eller en skeleton
   if (error) return <p>{error}</p>;
@@ -58,7 +58,7 @@ function WikiWorld() {
         to={`/wiki/${worldSlug}/new-entry`}
         btnText="add new content"
       ></AddButton>
-      {categories.map((categorie) => (
+      {wikiCategories.map((categorie) => (
         <WikiCategory
           key={categorie.id}
           title={categorie.name}

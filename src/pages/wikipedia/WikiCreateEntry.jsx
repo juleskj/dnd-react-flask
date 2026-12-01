@@ -13,7 +13,6 @@ import AddWikiCategori from "../../components/wiki/AddWikiCategori";
 
 import AddWikiBlock from "../../components/wiki/AddWikiBlock";
 import Button from "../../components/Button";
-import toSlug from "../../utils/ToSlug";
 
 const newBlock = crypto.randomUUID().replaceAll("-", "");
 
@@ -22,7 +21,7 @@ const ENTRY_DATA = {
   blocks: [{ id: newBlock, type: "text", content: "", block_order: "0" }], // starts with on textarea
   details: [],
   links: [],
-  categori: null,
+  category: null,
 };
 
 function WikiCreateEntry() {
@@ -56,7 +55,7 @@ function WikiCreateEntry() {
   // save the entry
   async function handleSave() {
     const title = entry.entry_title.trim();
-    const categori = entry.categori;
+    const category = entry.category;
     if (!title) return;
 
     try {
@@ -67,8 +66,8 @@ function WikiCreateEntry() {
         },
         body: JSON.stringify({
           entry_title: title,
-          category_title: categori?.title,
-          category_is_new: categori?.isNew,
+          category_name: category?.category_name,
+          category_is_new: category?.isNew,
           blocks: JSON.stringify(entry.blocks),
           details: JSON.stringify(entry.details),
           links: JSON.stringify(entry.links),
@@ -84,6 +83,42 @@ function WikiCreateEntry() {
     } catch {}
   }
 
+  const [categories, setCategories] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  console.log(worldSlug);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setLoading(true);
+    setError(null);
+
+    fetch(`/api/get-categories/${encodeURIComponent(worldSlug)}`, {
+      signal: controller.signal,
+    })
+      .then((res) => {
+        if (res.status === 404) throw new Error("categories not found");
+        if (!res.ok) throw new Error("Failed to fetch categories");
+        return res.json();
+      })
+      .then((data) => setCategories(data))
+      .catch((err) => {
+        if (err.name === "AbortError") return; // ignoreres
+        console.error(err);
+        setError(err.message);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+
+    return () => controller.abort();
+  }, [worldSlug]);
+
+  console.log(categories);
+
+  if (error) return <p>{error}</p>;
+
   return (
     <MainLayout
       headerTitle="New content"
@@ -93,8 +128,9 @@ function WikiCreateEntry() {
       <section className="flex flex-col gap-6 *:bg-main-100/20 *:p-2 *:m-0 *:rounded-[10px] items-stretch [&_p]:max-w-[65ch]  relative mb-8 mb:mb-0 lg:mb-0">
         <Breadcrumb></Breadcrumb>
         <AddWikiCategori
-          categori={entry.categori}
-          onChange={(categori) => updateField("categori", categori)}
+          categories={categories}
+          category={entry.category}
+          onChange={(category) => updateField("category", category)}
         />
         <InputField
           type="text"
