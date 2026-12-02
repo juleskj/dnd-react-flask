@@ -13,6 +13,7 @@ import AddWikiCategori from "../../components/wiki/AddWikiCategori";
 
 import AddWikiBlock from "../../components/wiki/AddWikiBlock";
 import Button from "../../components/Button";
+import fromSlug from "../../utils/FromSlug";
 
 const newBlock = crypto.randomUUID().replaceAll("-", "");
 
@@ -65,11 +66,12 @@ function WikiCreateEntry() {
         },
         body: JSON.stringify({
           entry_title: title,
-          category_name: category?.name,
-          category_is_new: category?.isNew,
+          category_name: category.name,
+          category_is_new: category.isNew,
           blocks: JSON.stringify(entry.blocks),
           details: JSON.stringify(entry.details),
           links: JSON.stringify(entry.links),
+          wiki_world: worldSlug,
         }),
       });
 

@@ -118,8 +118,13 @@ def create_entries(slug=""):
         try:
             data = request.get_json(silent=True) or {}
             entry_title = (data.get("entry_title") or "").strip()
-            entry_categori = (data.get("category_name") or "").strip()
-            is_new_categori = data.get("category_is_new")
+            category_name = (data.get("category_name") or "").strip()
+            category_is_new = data.get("category_is_new", False)
+
+            if isinstance(category_is_new, str):
+                category_is_new = category_is_new.lower() == "true"
+
+            category_pk = ""
             blocks_json = data.get("blocks")
             blocks = json.loads(blocks_json)
             details_json = data.get("details")
@@ -128,18 +133,65 @@ def create_entries(slug=""):
             links_json = data.get("links")
             links = json.loads(links_json)
 
+            wiki_name = (data.get("wiki_world") or "").strip()
+            wiki_name = wiki_name.replace("-", " ")
+            wiki_pk = ""
             entry_pk = uuid.uuid4().hex
 
             if not entry_title:
                 raise Exception("entry_title is required", 400)
 
+            if not category_name:
+                raise Exception("category_name is required", 400)
+
+            db, cursor = dnd.db()
+            ic(category_is_new)
+            if category_is_new:
+                category_pk = uuid.uuid4().hex
+
+                wikiQ = "SELECT `wiki_pk` FROM `wikipedia` WHERE `wiki_name` = %s"
+                cursor.execute(wikiQ, (wiki_name,))
+                result = cursor.fetchone()
+                if result is not None:
+                    wiki_pk = result["wiki_pk"]
+                else:
+                    raise Exception("wiki not found")
+
+                q = "INSERT INTO `wiki_categories`(`category_pk`, `wiki_fk`, `category_name`) VALUES (%s,%s,%s)"
+                cursor.execute(q, (category_pk, wiki_pk, category_name))
+                db.commit()
+
+            else:
+                q = "SELECT `category_pk` FROM `wiki_categories` WHERE `category_name` = %s"
+                cursor.execute(q, (category_name,))
+                result = cursor.fetchone()
+                ic(result)
+                if result is not None:
+                    category_pk = result["category_pk"]
+                else:
+                    raise Exception("Category not found")
+
+            entryQ = "INSERT INTO `wiki_entries`(`entry_pk`, `category_fk`, `entry_name`) VALUES (%s,%s,%s)"
+            cursor.execute(entryQ, (entry_pk, category_pk, entry_title))
+
+            db.commit()
+
             return (
-                jsonify({"success": True, "message": "Entry created successfully"}),
+                jsonify(
+                    {
+                        "success": True,
+                        "message": "Entry created successfully",
+                        "entry_title": entry_title,
+                        "category_is_new": category_is_new,
+                        "category_name": category_name,
+                        "wiki_name": wiki_name,
+                    }
+                ),
                 201,
             )
         except Exception as ex:
             ic(ex)
-            return {"error": str(ex)}, 500
+            return jsonify({"error": str(ex)}), 500
 
 
 @wiki.route("/api/get-categories/<wiki_name>", methods=["GET"])
