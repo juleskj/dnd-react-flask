@@ -5,6 +5,8 @@ import uuid
 import dnd
 
 
+from .wikipedia_helpers import create_of_get_category
+
 wiki = Blueprint('wiki', __name__)
 
 @wiki.route('/api/create-wiki', methods=['POST','GET'])
@@ -141,32 +143,8 @@ def create_entries(slug = ""):
                 raise Exception( "category_name is required", 400)
             
             db,cursor = dnd.db()
-            ic(category_is_new)
-            if category_is_new:
-                category_pk = uuid.uuid4().hex
 
-                wikiQ ="SELECT `wiki_pk` FROM `wikipedia` WHERE `wiki_name` = %s"
-                cursor.execute(wikiQ,(wiki_name,))
-                result = cursor.fetchone()
-                if result is not None:
-                    wiki_pk = result["wiki_pk"]
-                else:
-                    raise Exception("wiki not found")
-                
-                q="INSERT INTO `wiki_categories`(`category_pk`, `wiki_fk`, `category_name`) VALUES (%s,%s,%s)"
-                cursor.execute(q,(category_pk, wiki_pk, category_name))
-                db.commit()
-
-            else:
-                q = "SELECT `category_pk` FROM `wiki_categories` WHERE `category_name` = %s"
-                cursor.execute(q, (category_name,))
-                result = cursor.fetchone()
-                ic(result)
-                if result is not None:
-                    category_pk = result["category_pk"]
-                else:
-                    raise Exception("Category not found")
-
+            category_pk = create_of_get_category(category_is_new,cursor,wiki_name,category_name)
 
             entryQ="INSERT INTO `wiki_entries`(`entry_pk`, `category_fk`, `entry_name`) VALUES (%s,%s,%s)"
             cursor.execute(entryQ,(entry_pk, category_pk, entry_title))
@@ -184,6 +162,7 @@ def create_entries(slug = ""):
             }), 201
         except Exception as ex:
            ic(ex)
+           if "db" in locals(): db.rollback()
            return jsonify({"error": str(ex)}), 500
 
 
@@ -231,6 +210,7 @@ def get_categories(wiki_name):
 
     except Exception as ex:
         ic(ex)
+        
         return {"error": str(ex)}, 500
     
     finally:
