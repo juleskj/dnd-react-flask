@@ -133,7 +133,7 @@ def create_entries(slug = ""):
 
             wiki_name = (data.get("wiki_world") or "").strip()
             wiki_name = wiki_name.replace("-", " ")
-            wiki_pk =""
+            
             entry_pk = uuid.uuid4().hex
 
             if not entry_title:
@@ -145,12 +145,31 @@ def create_entries(slug = ""):
             db,cursor = dnd.db()
 
             category_pk = create_of_get_category(category_is_new,cursor,wiki_name,category_name)
-
+            
             entryQ="INSERT INTO `wiki_entries`(`entry_pk`, `category_fk`, `entry_name`) VALUES (%s,%s,%s)"
             cursor.execute(entryQ,(entry_pk, category_pk, entry_title))
 
+            for block in blocks:
+                ic(block)   
+                block_pk=block["id"]
+                block_type=block["type"]
+                block_content=block["content"]
+                block_order=block["block_order"]
+
+                blockQ="INSERT INTO `wiki_blocks`(`block_pk`, `entry_fk`, `block_type`, `block_content`, `block_order`) VALUES (%s,%s,%s,%s,%s)"
+                cursor.execute(blockQ,(block_pk,entry_pk,block_type,block_content,block_order))
+
+            for detail in details:
+                ic(detail)  
+                detail_pk=detail["id"]
+                detail_title=detail["entry_list_title"]
+                detail_value=detail["entry_list_value"]
+
+                detailQ="INSERT INTO `entry_details` VALUES (%s,%s,%s,%s)"
+                cursor.execute(detailQ,(detail_pk, entry_pk, detail_title, detail_value))
+            
             db.commit()
-    
+
             return jsonify({
                 "success": True,
                 "message": "Entry created successfully",
