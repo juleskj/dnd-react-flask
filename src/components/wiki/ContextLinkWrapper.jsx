@@ -1,7 +1,7 @@
 import { useState } from "react";
 import ContextLink from "./ContextLink";
-import { CATEGORIES } from "../WikiDummyData";
 import AddButton from "../AddButton";
+import toSlug from "../../utils/ToSlug";
 
 function ContextLinks({
   worldSlug,
@@ -9,8 +9,8 @@ function ContextLinks({
   links = [],
   onChange,
   editing = true,
+  categoriesEntries = [],
 }) {
-  // UI-only state: is the category picker open
   const [open, setOpen] = useState(false);
 
   function addLink(category, entry) {
@@ -18,8 +18,13 @@ function ContextLinks({
 
     onChange([
       ...links,
-      { id: entry.id, categori: category.title, slug: entry.slug },
+      {
+        id: entry.id,
+        categori: category.name,
+        slug: toSlug(entry.name),
+      },
     ]);
+
     setOpen(false);
   }
 
@@ -37,10 +42,10 @@ function ContextLinks({
           onClick={() => setOpen(!open)}
           aria-expanded={open}
           icon={open ? "xmark" : "add"}
-        ></AddButton>
+        />
       )}
 
-      <div className="sticky md:grid md:grid-cols-2 lg:grid lg:grid-cols-2 flex flex-col gap-2">
+      <div className="sticky md:grid md:grid-cols-2 lg:grid-cols-2 flex flex-col gap-2">
         {links.map((link) => (
           <ContextLink
             editing={editing}
@@ -55,10 +60,11 @@ function ContextLinks({
 
       {open && (
         <div className="rounded-[10px] border-2 border-main-300 p-2">
-          {CATEGORIES.map((category) => (
+          {categoriesEntries.map((category) => (
             <details key={category.id} className="group">
               <summary className="flex cursor-pointer list-none items-center justify-between py-1 [&::-webkit-details-marker]:hidden">
-                <p>{category.title}</p>
+                <p>{category.name}</p>
+
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
                   viewBox="0 0 640 640"
@@ -67,14 +73,14 @@ function ContextLinks({
                 >
                   <path
                     fill="currentColor"
-                    d="M297.4 470.6C309.9 483.1 330.2 483.1 342.7 470.6L534.7 278.6C547.2 266.1 547.2 245.8 534.7 233.3C522.2 220.8 501.9 220.8 489.4 233.3L320 402.7L150.6 233.4C138.1 220.9 117.8 220.9 105.3 233.4C92.8 245.9 92.8 266.2 105.3 278.7L297.3 470.7z"
+                    d="M297.4 470.6C309.9 483.1 330.2 483.1 342.7 470.6L534.7 278.6C547.2 266.1 547.2 245.8 534.7 233.3L320 402.7L150.6 233.4C138.1 220.9 117.8 220.9 105.3 233.4L297.3 470.7z"
                   />
                 </svg>
               </summary>
 
-              <ul className="pl-4 ">
+              <ul className="pl-4">
                 {category.entries
-                  .filter((entry) => entry.slug !== currentSlug) // can't link to the entry itself
+                  .filter((entry) => toSlug(entry.name) !== currentSlug)
                   .map((entry) => (
                     <li key={entry.id}>
                       <button

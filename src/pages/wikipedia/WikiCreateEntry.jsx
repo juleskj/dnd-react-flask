@@ -52,7 +52,6 @@ function WikiCreateEntry() {
     setEntry((prev) => ({ ...prev, [field]: value }));
   }
 
-  // save the entry
   async function handleSave() {
     const title = entry.entry_title.trim();
     const category = entry.category;
@@ -66,7 +65,7 @@ function WikiCreateEntry() {
         },
         body: JSON.stringify({
           entry_title: title,
-          category_name: category?.category_name,
+          category_name: category?.name,
           category_is_new: category?.isNew,
           blocks: JSON.stringify(entry.blocks),
           details: JSON.stringify(entry.details),
@@ -79,6 +78,11 @@ function WikiCreateEntry() {
 
       if (!response.ok) {
         throw new Error(data.error || "Failed to create wiki");
+      }
+
+      if (data.success) {
+        localStorage.removeItem(entryKey);
+        alert("entry created");
       }
     } catch {}
   }
@@ -113,7 +117,7 @@ function WikiCreateEntry() {
       });
 
     return () => controller.abort();
-  }, [worldSlug]);
+  }, []);
 
   console.log(categories);
 
@@ -164,11 +168,11 @@ function WikiCreateEntry() {
         <ContextLinkWrapper
           worldSlug={worldSlug}
           links={entry.links}
+          categoriesEntries={categories}
           onChange={(links) => updateField("links", links)}
         />
       </section>
-      {/* see the preview of whats getting saved */}
-      {/* <pre className="text-xs">{JSON.stringify({ ...entry }, null, 2)}</pre> */}
+
       <Button
         buttonText="save entry"
         type="button"

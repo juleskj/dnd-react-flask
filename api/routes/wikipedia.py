@@ -133,14 +133,10 @@ def create_entries(slug=""):
             if not entry_title:
                 raise Exception("entry_title is required", 400)
 
-            return {
-                "entry_title": entry_title,
-                "entry_categori": entry_categori,
-                "is_new_categori": is_new_categori,
-                "blocks": blocks,
-                "details": details,
-                "links": links,
-            }, 201
+            return (
+                jsonify({"success": True, "message": "Entry created successfully"}),
+                201,
+            )
         except Exception as ex:
             ic(ex)
             return {"error": str(ex)}, 500
@@ -151,12 +147,38 @@ def get_categories(wiki_name):
     try:
         wiki_name = wiki_name.replace("-", " ")
         db, cursor = dnd.db()
-        q = "SELECT wiki_categories.* FROM wiki_categories INNER JOIN wikipedia ON wiki_categories.wiki_fk = wikipedia.wiki_pk WHERE wikipedia.wiki_name = %s"
+        q = """
+            SELECT
+                wiki_categories.*,
+                wiki_entries.*
+            FROM wiki_categories
+            INNER JOIN wikipedia
+                ON wiki_categories.wiki_fk = wikipedia.wiki_pk
+            LEFT JOIN wiki_entries
+                ON wiki_categories.category_pk = wiki_entries.category_fk    
+            WHERE wikipedia.wiki_name = %s
+        """
         cursor.execute(q, (wiki_name,))
 
-        categories = cursor.fetchall()
+        rows = cursor.fetchall()
 
-        return list(categories), 200
+        categories = {}
+
+        for row in rows:
+            if row["category_pk"] is None:
+                continue  # verden uden kategorier
+
+            cat = categories.setdefault(
+                row["category_pk"],
+                {"id": row["category_pk"], "name": row["category_name"], "entries": []},
+            )
+
+            if row["entry_pk"] is not None:  # kategori uden entries
+                cat["entries"].append(
+                    {"id": row["entry_pk"], "name": row["entry_name"]}
+                )
+
+        return list(categories.values()), 200
 
     except Exception as ex:
         ic(ex)

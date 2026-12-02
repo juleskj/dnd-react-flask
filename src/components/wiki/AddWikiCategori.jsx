@@ -10,23 +10,22 @@ function AddWikiCategori({ categories, category, onChange, editing = true }) {
   const [newName, setNewName] = useState("");
 
   function chooseCategory(category) {
-    onChange({ category_name: category.category_name, isNew: false });
+    onChange({ name: category.name, isNew: false });
     setOpen(false);
   }
 
   function createCategori() {
-    const category_name = newName.trim();
-    if (!category_name) return;
+    const name = newName.trim();
+    if (!name) return;
 
     // if it already exists, pick the existing one instead of making a duplicate
     const existing = categories.find(
-      (category) =>
-        category.category_name.toLowerCase() === category_name.toLowerCase(),
+      (category) => category.name.toLowerCase() === name.toLowerCase(),
     );
     if (existing) {
       chooseCategory(existing);
     } else {
-      onChange({ id: null, category_name, isNew: true });
+      onChange({ id: null, name, isNew: true });
       setOpen(false);
     }
     setNewName("");
@@ -62,7 +61,7 @@ function AddWikiCategori({ categories, category, onChange, editing = true }) {
                 onClick={() => chooseCategory(category)}
                 className="flex items-center justify-between py-1 text-left"
               >
-                {category.category_name}
+                {category.name}
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
                   viewBox="0 0 640 640"
@@ -108,12 +107,12 @@ function AddWikiCategori({ categories, category, onChange, editing = true }) {
 
       {category && (
         <section className="flex items-center justify-between bg-light-100 rounded-[10px] border-2 border-main-300 px-3 py-1">
-          <p>{category.category_name}</p>
+          <p>{category.name}</p>
           {editing && (
             <button
               type="button"
               onClick={removeCategory}
-              aria-label={`Remove category ${category.category_name}`}
+              aria-label={`Remove category ${category.name}`}
               className="px-2 text-xl leading-none"
             >
               <svg
