@@ -177,6 +177,12 @@ def create_entries(slug=""):
                     detailQ, (detail_pk, entry_pk, detail_title, detail_value)
                 )
 
+            for link in links:
+                ic(links)
+                target_entry_fk = link["id"]
+                contextQ = "INSERT INTO `entry_context` VALUES (%s,%s)"
+                cursor.execute(contextQ, (entry_pk, target_entry_fk))
+
             db.commit()
 
             return (
@@ -184,10 +190,7 @@ def create_entries(slug=""):
                     {
                         "success": True,
                         "message": "Entry created successfully",
-                        "entry_title": entry_title,
-                        "category_is_new": category_is_new,
-                        "category_name": category_name,
-                        "wiki_name": wiki_name,
+                        "entry_id": entry_pk,
                     }
                 ),
                 201,
