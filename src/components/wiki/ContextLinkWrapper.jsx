@@ -6,7 +6,7 @@ import toSlug from "../../utils/ToSlug";
 function ContextLinks({
   worldSlug,
   currentSlug,
-  context = [],
+  contextLinks = [],
   onChange,
   editing = true,
   categoriesEntries = [],
@@ -14,10 +14,10 @@ function ContextLinks({
   const [open, setOpen] = useState(false);
 
   function addLink(category, entry) {
-    if (context.some((link) => link.entry_pk === entry.entry_pk)) return;
+    if (contextLinks.some((link) => link.entry_pk === entry.id)) return;
 
     onChange([
-      ...context,
+      ...contextLinks,
       {
         entry_pk: entry.id,
         entry_name: entry.name,
@@ -29,7 +29,7 @@ function ContextLinks({
   }
 
   function removeLink(entry_pk) {
-    onChange(context.filter((link) => link.entry_pk !== entry_pk));
+    onChange(contextLinks.filter((link) => link.entry_pk !== entry_pk));
   }
 
   return (
@@ -45,11 +45,11 @@ function ContextLinks({
         />
       )}
 
-      <div className="sticky md:grid md:grid-cols-2 lg:grid-cols-2 flex flex-col gap-2">
-        {context.map((link, i) => (
+      <div className="sticky md:grid md:grid-cols-2 lg:grid-cols-2 flex flex-col gap-2 ">
+        {contextLinks.map((link, i) => (
           <ContextLink
             editing={editing}
-            key={i}
+            key={link.entry_pk}
             categori={link.category_name}
             worldSlug={worldSlug}
             contextSlug={link}
@@ -86,7 +86,9 @@ function ContextLinks({
                       <button
                         type="button"
                         onClick={() => addLink(category, entry)}
-                        disabled={context.some((link) => link.id === entry.id)}
+                        disabled={contextLinks.some(
+                          (link) => link.entry_pk === entry.id,
+                        )}
                         className="py-1 disabled:opacity-40"
                       >
                         {entry.name}

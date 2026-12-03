@@ -62,7 +62,10 @@ function WikiEntry() {
         if (!res.ok) throw new Error("Failed to fetch entry");
         return res.json();
       })
-      .then((data) => setEntry(data.entry))
+      .then((data) => {
+        setEntry(data.entry);
+        console.log(data.entry);
+      })
       .catch((err) => {
         if (err.name === "AbortError") return;
         console.error(err);
@@ -250,7 +253,7 @@ function WikiEntry() {
           editing={isEditing}
           worldSlug={slug}
           currentSlug={entrySlug}
-          context={data.context}
+          contextLinks={data.context}
           onChange={(context) => updateDraft("context", context)}
         ></ContextLinkWrapper>
       </section>

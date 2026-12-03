@@ -14,7 +14,8 @@ function AddWikiBlock({
     const block = {
       block_pk: crypto.randomUUID().replaceAll("-", ""),
       type,
-      ...(type === "text" ? { content: "" } : { fileName: null }),
+      content: "",
+      ...(type === "image" && { fileName: null }),
     };
 
     const updatedBlocks = [...blocks, block].map((block, index) => ({

@@ -3,9 +3,11 @@ import json
 from icecream import ic
 import uuid
 import dnd
+import traceback
 
+from .wikipedia_helpers import create_of_get_category, save_block_image
 
-from .wikipedia_helpers import create_of_get_category
+wiki = Blueprint("wiki", __name__)
 
 
 @wiki.route("/api/create-wiki", methods=["POST", "GET"])
@@ -102,6 +104,7 @@ def create_entries(slug=""):
 
         except Exception as ex:
             ic(ex)
+            traceback.print_exc()
             return {"error": str(ex)}, 500
 
         finally:
@@ -126,8 +129,8 @@ def create_entries(slug=""):
             details_json = data.get("details")
             details = json.loads(details_json)
 
-            links_json = data.get("links")
-            links = json.loads(links_json)
+            context_json = data.get("context")
+            context = json.loads(context_json)
 
             wiki_name = (data.get("wiki_world") or "").strip()
             wiki_name = wiki_name.replace("-", " ")
@@ -149,34 +152,36 @@ def create_entries(slug=""):
             entryQ = "INSERT INTO `wiki_entries`(`entry_pk`, `category_fk`, `entry_name`) VALUES (%s,%s,%s)"
             cursor.execute(entryQ, (entry_pk, category_pk, entry_title))
 
-            for block in blocks:
-                ic(block)
-                block_pk = block["id"]
-                block_type = block["type"]
+            for order, block in enumerate(blocks):
                 block_content = block["content"]
-                block_order = block["block_order"]
+                block_pk = block["block_pk"]
 
-                blockQ = "INSERT INTO `wiki_blocks`(`block_pk`, `entry_fk`, `block_type`, `block_content`, `block_order`) VALUES (%s,%s,%s,%s,%s)"
+                if block["type"] == "image":
+                    block_content = save_block_image(block_content)
+
+                blockQ = """INSERT INTO wiki_blocks
+                            (block_pk, entry_fk, block_type, block_content, block_order)
+                            VALUES (%s,%s,%s,%s,%s)"""
                 cursor.execute(
-                    blockQ, (block_pk, entry_pk, block_type, block_content, block_order)
+                    blockQ, (block_pk, entry_pk, block["type"], block_content, order)
                 )
 
             for detail in details:
                 ic(detail)
-                detail_pk = detail["id"]
-                detail_title = detail["entry_list_title"]
-                detail_value = detail["entry_list_value"]
+                detail_pk = detail["detail_pk"]
+                detail_title = detail["title"]
+                detail_value = detail["value"]
 
                 detailQ = "INSERT INTO `entry_details` VALUES (%s,%s,%s,%s)"
                 cursor.execute(
                     detailQ, (detail_pk, entry_pk, detail_title, detail_value)
                 )
 
-            for link in links:
-                ic(links)
-                target_entry_fk = link["id"]
+            for link in context:
+                ic(context)
+
                 contextQ = "INSERT INTO `entry_context` VALUES (%s,%s)"
-                cursor.execute(contextQ, (entry_pk, target_entry_fk))
+                cursor.execute(contextQ, (entry_pk, link["entry_pk"]))
 
             db.commit()
 
@@ -192,9 +197,10 @@ def create_entries(slug=""):
             )
         except Exception as ex:
             ic(ex)
+            traceback.print_exc()
             if "db" in locals():
                 db.rollback()
-            return jsonify({"error": str(ex)}), 500
+            return {"error": str(ex)}, 500
         finally:
 
             if "cursor" in locals():
