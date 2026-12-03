@@ -6,7 +6,7 @@ import toSlug from "../../utils/ToSlug";
 function ContextLinks({
   worldSlug,
   currentSlug,
-  links = [],
+  context = [],
   onChange,
   editing = true,
   categoriesEntries = [],
@@ -14,22 +14,22 @@ function ContextLinks({
   const [open, setOpen] = useState(false);
 
   function addLink(category, entry) {
-    if (links.some((link) => link.id === entry.id)) return;
+    if (context.some((link) => link.entry_pk === entry.entry_pk)) return;
 
     onChange([
-      ...links,
+      ...context,
       {
-        id: entry.id,
-        categori: category.name,
-        slug: toSlug(entry.name),
+        entry_pk: entry.id,
+        entry_name: entry.name,
+        category_name: category.name,
       },
     ]);
 
     setOpen(false);
   }
 
-  function removeLink(id) {
-    onChange(links.filter((link) => link.id !== id));
+  function removeLink(entry_pk) {
+    onChange(context.filter((link) => link.entry_pk !== entry_pk));
   }
 
   return (
@@ -46,14 +46,14 @@ function ContextLinks({
       )}
 
       <div className="sticky md:grid md:grid-cols-2 lg:grid-cols-2 flex flex-col gap-2">
-        {links.map((link) => (
+        {context.map((link, i) => (
           <ContextLink
             editing={editing}
-            key={link.id}
-            categori={link.categori}
+            key={i}
+            categori={link.category_name}
             worldSlug={worldSlug}
-            contextSlug={link.slug}
-            onRemove={() => removeLink(link.id)}
+            contextSlug={link}
+            onRemove={() => removeLink(link.entry_pk)}
           />
         ))}
       </div>
@@ -86,7 +86,7 @@ function ContextLinks({
                       <button
                         type="button"
                         onClick={() => addLink(category, entry)}
-                        disabled={links.some((link) => link.id === entry.id)}
+                        disabled={context.some((link) => link.id === entry.id)}
                         className="py-1 disabled:opacity-40"
                       >
                         {entry.name}

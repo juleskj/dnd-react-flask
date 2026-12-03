@@ -29,7 +29,10 @@ def create_wiki():
                 return jsonify({"error": str(ex)}), 500
 
             finally:
-                exit
+                if "cursor" in locals():
+                    cursor.close()
+                if "db" in locals():
+                    db.close()
 
     if request.method == "POST":
         user = session.get("user", "")
@@ -75,35 +78,27 @@ def create_entries(slug=""):
         try:
             if not name:
                 raise Exception("no wiki found", 400)
+
             db, cursor = dnd.db()
-            q = "SELECT * FROM wiki_overview WHERE wiki_name = %s"
+
+            q = "SELECT * FROM `entry_full` WHERE `entry_name` = %s"
             cursor.execute(q, (name,))
+            entry_data = cursor.fetchone()
 
-            rows = cursor.fetchall()
-            ic(slug, name, rows)
+            if entry_data:
+                for key in ("details", "context", "blocks"):
+                    entry_data[key] = json.loads(entry_data[key] or "[]")
 
-            if not rows:
-                return {"error": "Wiki not found"}, 404
-
-            categories = {}
-            for row in rows:
-                if row["category_pk"] is None:
-                    continue  # verden uden kategorier
-
-                cat = categories.setdefault(
-                    row["category_pk"],
+            return (
+                jsonify(
                     {
-                        "id": row["category_pk"],
-                        "name": row["category_name"],
-                        "entries": [],
-                    },
-                )
-
-                if row["entry_pk"] is not None:  # kategori uden entries
-                    cat["entries"].append(
-                        {"id": row["entry_pk"], "name": row["entry_name"]}
-                    )
-            return list(categories.values()), 200
+                        "success": True,
+                        "message": "Entry created successfully",
+                        "entry": entry_data,
+                    }
+                ),
+                201,
+            )
 
         except Exception as ex:
             ic(ex)
@@ -200,53 +195,133 @@ def create_entries(slug=""):
             if "db" in locals():
                 db.rollback()
             return jsonify({"error": str(ex)}), 500
+        finally:
+
+            if "cursor" in locals():
+                cursor.close()
+            if "db" in locals():
+                db.close()
 
 
-@wiki.route("/api/get-categories/<wiki_name>", methods=["GET"])
-def get_categories(wiki_name):
-    try:
-        wiki_name = wiki_name.replace("-", " ")
-        db, cursor = dnd.db()
-        q = """
-            SELECT
-                wiki_categories.*,
-                wiki_entries.*
-            FROM wiki_categories
-            INNER JOIN wikipedia
-                ON wiki_categories.wiki_fk = wikipedia.wiki_pk
-            LEFT JOIN wiki_entries
-                ON wiki_categories.category_pk = wiki_entries.category_fk    
-            WHERE wikipedia.wiki_name = %s
-        """
-        cursor.execute(q, (wiki_name,))
+@wiki.get("/api/get-categories/<slug>")
+def get_categories(slug=""):
+    name = slug.replace("-", " ")
+    user = session.get("user", "")
+    user = "true"
+    if user:
 
-        rows = cursor.fetchall()
+        try:
+            if not name:
+                raise Exception("no wiki found", 400)
+            db, cursor = dnd.db()
+            q = "SELECT * FROM wiki_overview WHERE wiki_name = %s"
+            cursor.execute(q, (name,))
 
-        categories = {}
+            rows = cursor.fetchall()
+            ic(slug, name, rows)
 
-        for row in rows:
-            if row["category_pk"] is None:
-                continue  # verden uden kategorier
+            if not rows:
+                return {"error": "Wiki not found"}, 404
 
-            cat = categories.setdefault(
-                row["category_pk"],
-                {"id": row["category_pk"], "name": row["category_name"], "entries": []},
-            )
+            categories = {}
+            for row in rows:
+                if row["category_pk"] is None:
+                    continue  # verden uden kategorier
 
-            if row["entry_pk"] is not None:  # kategori uden entries
-                cat["entries"].append(
-                    {"id": row["entry_pk"], "name": row["entry_name"]}
+                cat = categories.setdefault(
+                    row["category_pk"],
+                    {
+                        "id": row["category_pk"],
+                        "name": row["category_name"],
+                        "entries": [],
+                    },
                 )
 
-        return list(categories.values()), 200
+                if row["entry_pk"] is not None:  # kategori uden entries
+                    cat["entries"].append(
+                        {"id": row["entry_pk"], "name": row["entry_name"]}
+                    )
+            return list(categories.values()), 200
+
+        except Exception as ex:
+            ic(ex)
+            return {"error": str(ex)}, 500
+
+        finally:
+            if "cursor" in locals():
+                cursor.close()
+            if "db" in locals():
+                db.close()
+
+
+@wiki.patch("/api/edit-entry/<entry_pk>")
+def edit_entry(entry_pk):
+    # if not session.get("user"):
+    #     return {"error": "Not logged in"}, 401
+
+    data = request.get_json(silent=True) or {}
+    name = (data.get("entry_name") or "").strip()
+    lists = [data.get(key) for key in ("blocks", "details", "context")]
+
+    if not name or not all(isinstance(item, list) for item in lists):
+        return {"error": "Invalid data"}, 400
+    blocks, details, context = lists
+
+    db = cursor = None
+    try:
+        db, cursor = dnd.db()
+
+        cursor.execute(
+            "SELECT entry_pk FROM wiki_entries WHERE entry_pk = %s", (entry_pk,)
+        )
+        if not cursor.fetchone():
+            return {"error": "Entry not found"}, 404
+
+        cursor.execute(
+            "UPDATE wiki_entries SET entry_name = %s WHERE entry_pk = %s",
+            (name, entry_pk),
+        )
+
+        # Replace the old rows with what's in the draft
+        cursor.execute("DELETE FROM wiki_blocks WHERE entry_fk = %s", (entry_pk,))
+        cursor.execute("DELETE FROM entry_details WHERE entry_fk = %s", (entry_pk,))
+        cursor.execute(
+            "DELETE FROM entry_context WHERE source_entry_fk = %s", (entry_pk,)
+        )
+
+        for order, block in enumerate(blocks):
+            cursor.execute(
+                """INSERT INTO wiki_blocks
+                   (block_pk, entry_fk, block_type, block_content, block_order)
+                   VALUES (%s, %s, %s, %s, %s)""",
+                (uuid.uuid4().hex, entry_pk, block["type"], block["content"], order),
+            )
+
+        for detail in details:
+            cursor.execute(
+                """INSERT INTO entry_details
+                   (detail_pk, entry_fk, detail_title, detail_value)
+                   VALUES (%s, %s, %s, %s)""",
+                (uuid.uuid4().hex, entry_pk, detail["title"], detail["value"]),
+            )
+
+        for target_pk in {link["entry_pk"] for link in context}:
+            cursor.execute(
+                "INSERT INTO entry_context (source_entry_fk, target_entry_fk) VALUES (%s, %s)",
+                (entry_pk, target_pk),
+            )
+
+        db.commit()
+        return {"success": True}, 200
 
     except Exception as ex:
         ic(ex)
-
-        return {"error": str(ex)}, 500
+        if db:
+            db.rollback()
+        return {"error": "Could not save entry"}, 500
 
     finally:
-        if "cursor" in locals():
+        if cursor:
             cursor.close()
-        if "db" in locals():
+        if db:
             db.close()

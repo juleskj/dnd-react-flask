@@ -25,15 +25,15 @@ function EntryDetailList({ details, onChange, editing }) {
     onChange([
       ...details,
       {
-        id: crypto.randomUUID().replaceAll("-", ""),
-        entry_list_title: title,
-        entry_list_value: value,
+        detail_pk: crypto.randomUUID().replaceAll("-", ""),
+        title: title,
+        value: value,
       },
     ]);
   }
 
-  function remove(id) {
-    onChange(details.filter((d) => d.id !== id));
+  function remove(detail_pk) {
+    onChange(details.filter((d) => d.detail_pk !== detail_pk));
   }
 
   if (!editing && details.length === 0) return null;
@@ -73,7 +73,7 @@ function EntryDetailList({ details, onChange, editing }) {
       <ul className="flex flex-col gap-2  pt-2">
         {details.map((listItem) => (
           <EntryDetail
-            key={listItem.id}
+            key={listItem.detail_pk}
             listItem={listItem}
             remove={editing ? remove : undefined}
             editing={editing}
