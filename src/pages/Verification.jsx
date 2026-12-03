@@ -1,8 +1,27 @@
 import Button from "../components/Button";
 import Circles from "../assets/bg-circles.svg";
 import WizardSVG from "../assets/fortune-telling-wizard.svg";
+import { useParams, useNavigate } from "react-router";
 
 function Verification() {
+  const navigate = useNavigate();
+  const { slug } = useParams();
+
+  async function verifyAccount() {
+    try {
+      const response = await fetch(`/api/verify-account/${slug}`, {
+        credentials: "include",
+      });
+
+      if (!response.ok) {
+        return;
+      }
+    } catch (error) {
+      return;
+    }
+    navigate("/login");
+  }
+
   return (
     <section className="bg-main-400 sm:bg-main-300 h-dvh relative">
       <img
@@ -18,7 +37,7 @@ function Verification() {
         <div className="grid gap-8">
           <h1 className="text-light-100! text-center mb-0! mt-2">Verify your email</h1>
           <p className="text-light-100! text-center">Click the button to verify your email.</p>
-          <Button buttonText="Verify" />
+          <Button onClick={verifyAccount} buttonText="Verify" />
         </div>
       </div>
     </section>

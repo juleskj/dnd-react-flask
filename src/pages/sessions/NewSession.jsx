@@ -1,22 +1,24 @@
 import MainLayout from "../../layouts/MainLayout";
 import Breadcrumb from "../../components/navigation/BreadCrumb";
-import SessionsOverview from "../../components/SessionsOverview";
-import { Link } from "react-router";
-import { useParams } from "react-router";
+import { Link, useSearchParams, useParams, useNavigate } from "react-router";
 import InputField from "../../components/InputField";
 import { useState } from "react";
 
 function NewSession() {
   const ENTRY_DATA = {
     date: "",
-    session_title: "",
+    title: "",
     description: "",
     dm_notes: "",
   };
 
-  const { campaignSlug } = useParams();
+  const { slug } = useParams();
   const entryKey = `entry-data-session`;
   const MAX_TEXT = 10000;
+  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const campaign_pk = searchParams.get("campaign_id");
+
   const [entry, setEntry] = useState(() => {
     try {
       const saved = localStorage.getItem(entryKey);
@@ -30,9 +32,38 @@ function NewSession() {
     setEntry((prev) => ({ ...prev, [field]: value }));
   }
 
+  async function handleSubmit(e) {
+    e.preventDefault();
+    const form = e.target;
+    const formData = new FormData(form);
+
+    const formValues = {};
+    formData.forEach((value, key) => {
+      formValues[key] = value;
+    });
+
+    try {
+      const response = await fetch(`/api/create-session/${campaign_pk}`, {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(formValues),
+      });
+
+      if (!response.ok) {
+        throw new Error("Error creating session");
+      }
+      navigate(`/campaigns/${slug}?campaign_id=${campaign_pk}`);
+    } catch (error) {
+      console.error("Error creating session:", error);
+    }
+  }
+
   return (
     <MainLayout headerTitle="New session" color="purple">
-      <form>
+      <form onSubmit={handleSubmit}>
         <div className="flex flex-col gap-6 max-w-1/2 *:bg-main-100/20 *:p-2 *:m-0 *:rounded-[10px] items-stretch [&_p]:max-w-[65ch]  relative mb-8 mb:mb-0 lg:mb-0">
           <Breadcrumb />
 
@@ -43,14 +74,14 @@ function NewSession() {
             labelText="Pick a date"
             required
             color="dark"
-            value={entry.session_title}
-            onChange={(e) => updateField("session_title", e.target.value)}
+            value={entry.session_date}
+            onChange={(e) => updateField("session_date", e.target.value)}
           ></InputField>
           <InputField
             type="text"
             placeholder="create a title"
             iDhtmlFor="session-title"
-            inputName="session_title"
+            inputName="title"
             labelText="Session title"
             required
             color="dark"
@@ -72,7 +103,7 @@ function NewSession() {
             ></textarea>
           </div>
           <div className="grid gap-y-2">
-            <label htmlFor="description" className="text-xl!">
+            <label htmlFor="dm_notes" className="text-xl!">
               DM notes (private)
             </label>
             <textarea
@@ -88,7 +119,7 @@ function NewSession() {
         </div>
         <div className="flex gap-4 mt-5 justify-end">
           <Link
-            to={`/campaigns/${campaignSlug}/sessions`}
+            to={`/campaigns/${slug}/sessions?campaign_id=${campaign_pk}`}
             className="py-3 w-28 border-accent-300 border cursor-pointer text-accent-300 text-center rounded-md text-2xl! font-sans!"
           >
             cancel
@@ -98,10 +129,6 @@ function NewSession() {
           </button>
         </div>
       </form>
-      <section className="my-12">
-        <h3 className="font-heading text-3xl! mb-2">Previous sessions</h3>
-        <SessionsOverview isResponsive />
-      </section>
     </MainLayout>
   );
 }

@@ -15,7 +15,7 @@ function MainLayout({ children, headerTitle, color = "purple", css }: { children
   useEffect(() => {
     async function isLoggedIn() {
       try {
-        const response = await fetch("/api/user", {
+        const response = await fetch("/api/get-user", {
           credentials: "include",
         });
 
@@ -23,6 +23,7 @@ function MainLayout({ children, headerTitle, color = "purple", css }: { children
           navigate("/login");
         }
       } catch (error) {
+        console.error("Could not check login status:", error);
         navigate("/login");
       }
     }

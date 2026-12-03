@@ -41,10 +41,8 @@ export default function LoginForm({ children, formTitle, buttonText, formMethod 
       });
 
       if (!response.ok) {
-        throw new Error("Failed to send email");
+        throw new Error(errorMessage);
       }
-
-      const data = await response.json();
 
       redirectTo && navigate(redirectTo);
 
