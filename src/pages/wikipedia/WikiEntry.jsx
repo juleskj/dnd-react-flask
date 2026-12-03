@@ -14,6 +14,7 @@ import Toast from "../../components/Toast";
 
 import fromSlug from "../../utils/FromSlug";
 import toSlug from "../../utils/ToSlug";
+import toDataUrl from "../../utils/ToDataUrl";
 
 function WikiEntry() {
   const { entry: entrySlug, slug } = useParams();
@@ -122,6 +123,15 @@ function WikiEntry() {
     console.log("update", draft, imageFiles);
 
     try {
+      const blocks = await Promise.all(
+        (draft.blocks ?? []).map(async (block) => {
+          const file = imageFiles[block.block_pk];
+          return block.type === "image" && file
+            ? { ...block, content: await toDataUrl(file) }
+            : block;
+        }),
+      );
+
       const response = await fetch(
         `/api/edit-entry/${encodeURIComponent(entry.entry_pk)}`,
         {
@@ -131,7 +141,7 @@ function WikiEntry() {
           },
           body: JSON.stringify({
             entry_name: draft.entry_name,
-            blocks: draft.blocks ?? [],
+            blocks,
             details: draft.details ?? [],
             context: draft.context ?? [],
           }),
@@ -144,7 +154,8 @@ function WikiEntry() {
       const newName = draft.entry_name.trim();
       const newSlug = toSlug(newName);
 
-      setEntry({ ...draft, entry_name: newName });
+      setEntry({ ...draft, entry_name: newName, blocks: data.blocks });
+      setImageFiles({});
       setIsEditing(false);
 
       // keep the category list in sync with the new name

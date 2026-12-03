@@ -1,13 +1,22 @@
-from flask import Blueprint, request, session, jsonify
-import json
+from flask import Blueprint, request, session, jsonify, send_from_directory
 from icecream import ic
-import uuid
-import dnd
-import traceback
 
-from .wikipedia_helpers import create_of_get_category, save_block_image
+import dnd
+import traceback, os, uuid, json
+
+from .wikipedia_helpers import (
+    create_of_get_category,
+    save_block_image,
+    BLOCK_IMAGE_FOLDER,
+    delete_block_image,
+)
 
 wiki = Blueprint("wiki", __name__)
+
+
+@wiki.get("/api/block-images/<filename>")
+def block_image(filename):
+    return send_from_directory(os.path.abspath(BLOCK_IMAGE_FOLDER), filename)
 
 
 @wiki.route("/api/create-wiki", methods=["POST", "GET"])
@@ -288,6 +297,12 @@ def edit_entry(entry_pk):
             (name, entry_pk),
         )
 
+        cursor.execute(
+            "SELECT block_content FROM wiki_blocks WHERE entry_fk = %s AND block_type = 'image'",
+            (entry_pk,),
+        )
+        old_images = {row["block_content"] for row in cursor.fetchall()}
+
         # Replace the old rows with what's in the draft
         cursor.execute("DELETE FROM wiki_blocks WHERE entry_fk = %s", (entry_pk,))
         cursor.execute("DELETE FROM entry_details WHERE entry_fk = %s", (entry_pk,))
@@ -295,12 +310,28 @@ def edit_entry(entry_pk):
             "DELETE FROM entry_context WHERE source_entry_fk = %s", (entry_pk,)
         )
 
+        saved_blocks = []
+
         for order, block in enumerate(blocks):
+            content = block.get("content", "")
+            if block["type"] == "image" and content.startswith("data:"):
+                content = save_block_image(content)
+
+            block_pk = uuid.uuid4().hex
             cursor.execute(
                 """INSERT INTO wiki_blocks
-                   (block_pk, entry_fk, block_type, block_content, block_order)
-                   VALUES (%s, %s, %s, %s, %s)""",
-                (uuid.uuid4().hex, entry_pk, block["type"], block["content"], order),
+                (block_pk, entry_fk, block_type, block_content, block_order)
+                VALUES (%s, %s, %s, %s, %s)""",
+                (block_pk, entry_pk, block["type"], content, order),
+            )
+
+            saved_blocks.append(
+                {
+                    "block_pk": block_pk,
+                    "type": block["type"],
+                    "content": content,
+                    "order": order,
+                }
             )
 
         for detail in details:
@@ -318,7 +349,18 @@ def edit_entry(entry_pk):
             )
 
         db.commit()
-        return {"success": True}, 200
+
+        new_images = {b["content"] for b in saved_blocks if b["type"] == "image"}
+
+        for filename in old_images - new_images:
+            cursor.execute(
+                "SELECT 1 FROM wiki_blocks WHERE block_content = %s LIMIT 1",
+                (filename,),
+            )
+            if filename and not cursor.fetchone():
+                delete_block_image(filename)
+
+        return {"success": True, "blocks": saved_blocks}, 200
 
     except Exception as ex:
         ic(ex)

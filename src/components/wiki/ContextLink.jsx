@@ -25,7 +25,7 @@ function ContextLink({ categori, worldSlug, contextSlug, onRemove, editing }) {
         </button>
       )}
       <Link
-        className="flex flex-row items-center gap-4 relative"
+        className="flex flex-row items-center gap-4 relative justify-between h-full"
         to={`/wiki/${worldSlug}/${toSlug(contextSlug.entry_name)}`}
       >
         <div>
@@ -39,7 +39,7 @@ function ContextLink({ categori, worldSlug, contextSlug, onRemove, editing }) {
         <svg
           xmlns="http://www.w3.org/2000/svg"
           viewBox="0 0 640 640"
-          className=" w-10 h-auto text-dark-100 self-end justify-self-end "
+          className=" max-w-10 h-auto text-dark-100 self-end justify-self-end "
           aria-hidden="true"
         >
           <path
