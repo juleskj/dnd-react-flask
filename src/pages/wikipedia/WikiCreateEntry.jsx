@@ -14,14 +14,15 @@ import AddWikiCategori from "../../components/wiki/AddWikiCategori";
 import AddWikiBlock from "../../components/wiki/AddWikiBlock";
 import Button from "../../components/Button";
 import fromSlug from "../../utils/FromSlug";
+import toDataUrl from "../../utils/ToDataUrl";
 
 const newBlock = crypto.randomUUID().replaceAll("-", "");
 
 const ENTRY_DATA = {
   entry_title: "",
-  blocks: [{ id: newBlock, type: "text", content: "", block_order: "0" }], // starts with on textarea
+  blocks: [{ block_pk: newBlock, type: "text", content: "", block_order: "0" }], // starts with on textarea
   details: [],
-  links: [],
+  context: [],
   category: null,
 };
 
@@ -59,6 +60,17 @@ function WikiCreateEntry() {
     if (!title) return;
 
     try {
+      const blocksToSend = await Promise.all(
+        entry.blocks.map(async (block) => {
+          if (block.type !== "image") return block;
+
+          const file = imageFiles[block.block_pk];
+          if (!file) throw new Error("Choose an image for every image block");
+
+          return { ...block, content: await toDataUrl(file) };
+        }),
+      );
+
       const response = await fetch(`/api/create-entries`, {
         method: "POST",
         headers: {
@@ -68,9 +80,9 @@ function WikiCreateEntry() {
           entry_title: title,
           category_name: category.name,
           category_is_new: category.isNew,
-          blocks: JSON.stringify(entry.blocks),
-          details: JSON.stringify(entry.details),
-          links: JSON.stringify(entry.links),
+          blocks: JSON.stringify(blocksToSend),
+          details: JSON.stringify(entry.details ?? []),
+          context: JSON.stringify(entry.context ?? []),
           wiki_world: worldSlug,
         }),
       });
@@ -86,7 +98,9 @@ function WikiCreateEntry() {
         localStorage.removeItem(entryKey);
         alert("entry created");
       }
-    } catch {}
+    } catch (err) {
+      console.error(err);
+    }
   }
 
   const [categories, setCategories] = useState([]);
@@ -169,9 +183,9 @@ function WikiCreateEntry() {
       >
         <ContextLinkWrapper
           worldSlug={worldSlug}
-          links={entry.links}
+          contextLinks={entry.context}
           categoriesEntries={categories}
-          onChange={(links) => updateField("links", links)}
+          onChange={(context) => updateField("context", context)}
         />
       </section>
 

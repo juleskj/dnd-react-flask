@@ -1,8 +1,8 @@
 from flask import Blueprint, request, session, jsonify
-import json
 from icecream import ic
-import uuid
+
 import dnd
+import os, base64, uuid, json
 
 
 
@@ -37,4 +37,25 @@ def create_of_get_category(category_is_new,cursor,wiki_name,category_name):
 
     return result["category_pk"]
     
-    
+
+
+
+BLOCK_IMAGE_FOLDER = "public/blockImages"
+IMAGE_TYPES = {"image/png": "png", "image/jpeg": "jpg", "image/webp": "webp"}
+MAX_IMAGE_SIZE = 1024 * 1024  # 1 MB
+
+def save_block_image(data_url):
+    header, _, encoded = data_url.partition(",")
+    mime = header.removeprefix("data:").removesuffix(";base64")
+    if mime not in IMAGE_TYPES or not encoded:
+        raise ValueError("Image type not allowed")
+
+    raw = base64.b64decode(encoded, validate=True)
+    if len(raw) > MAX_IMAGE_SIZE:
+        raise ValueError("Image is larger than 1 MB")
+
+    filename = f"{uuid.uuid4().hex}.{IMAGE_TYPES[mime]}"
+    os.makedirs(BLOCK_IMAGE_FOLDER, exist_ok=True)
+    with open(os.path.join(BLOCK_IMAGE_FOLDER, filename), "wb") as f:
+        f.write(raw)
+    return filename
