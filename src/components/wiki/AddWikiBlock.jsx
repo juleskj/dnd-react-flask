@@ -84,12 +84,18 @@ function AddWikiBlock({
             <UploadImg
               imgId={block.block_pk}
               imageFile={imageFiles[block.block_pk] ?? null}
-              existingUrl={block.imageUrl}
+              existingUrl={
+                block.content ? `/api/block-images/${block.content}` : ""
+              }
               setImageFile={(file) => setBlockImage(block.block_pk, file)}
-            ></UploadImg>
+            />
           ) : (
-            block.imageUrl && (
-              <img src={block.imageUrl} alt="" className="w-full" />
+            block.content && (
+              <img
+                src={`/api/block-images/${block.content}`}
+                alt=""
+                className="w-full rounded-[10px] mb-2 max-h-75 object-cover border-2 border-main-300"
+              />
             )
           )}
 

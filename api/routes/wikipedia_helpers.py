@@ -59,3 +59,14 @@ def save_block_image(data_url):
     with open(os.path.join(BLOCK_IMAGE_FOLDER, filename), "wb") as f:
         f.write(raw)
     return filename
+
+
+def delete_block_image(filename):
+
+    path = os.path.join(BLOCK_IMAGE_FOLDER, os.path.basename(filename))
+    try:
+        os.remove(path)
+    except FileNotFoundError:
+        pass
+    except OSError as ex:
+        print(f"Could not delete {path}: {ex}")
