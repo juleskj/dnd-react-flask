@@ -1,5 +1,5 @@
 import MainLayout from "../../layouts/MainLayout";
-import { useParams, useSearchParams } from "react-router";
+import { useParams, useSearchParams, useNavigate } from "react-router";
 import Breadcrumb from "../../components/navigation/BreadCrumb";
 import GoToPageCard from "../../components/GoToPageCard";
 import EditButton from "../../components/EditButton";
@@ -16,6 +16,7 @@ function SessionEntry() {
 
   const campaign_pk = searchParams.get("campaign_id");
   const session_pk = searchParams.get("session_id");
+  const navigate = useNavigate();
 
   useEffect(() => {
     async function getSession() {
@@ -56,6 +57,22 @@ function SessionEntry() {
     getSessions();
   }, [campaign_pk, session_pk]);
 
+  async function deleteSession() {
+    try {
+      const response = await fetch(`/api/delete-session/${session_pk}`, {
+        method: "DELETE",
+        credentials: "include",
+      });
+
+      if (!response.ok) {
+        throw new Error("Could not delete session");
+      }
+      navigate(`/campaigns/${campaignSlug}/sessions`);
+    } catch (error) {
+      console.error("Error deleting session:", error);
+    }
+  }
+
   return (
     <MainLayout headerTitle={session.session_name} color="purple">
       <Breadcrumb />
@@ -78,7 +95,13 @@ function SessionEntry() {
             <h1 className="font-sans! text-4xl! font-light!">{session.session_name}</h1>
             <h2 className="text-5xl!">The Battle of Azeroth </h2>
           </div>
-          <EditButton side="right" />
+          <EditButton
+            side="right"
+            onEdit={() => {
+              navigate(`/campaigns/${campaignSlug}/sessions/edit-session?campaign_id=${campaign_pk}&session_id=${session_pk}`);
+            }}
+            onDelete={deleteSession}
+          />
         </header>
         <section>
           <p className="max-w-lg">{session.session_description}</p>

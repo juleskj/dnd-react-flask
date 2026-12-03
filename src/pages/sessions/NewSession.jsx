@@ -2,15 +2,19 @@ import MainLayout from "../../layouts/MainLayout";
 import Breadcrumb from "../../components/navigation/BreadCrumb";
 import { Link, useSearchParams, useParams, useNavigate } from "react-router";
 import InputField from "../../components/InputField";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 function NewSession() {
   const ENTRY_DATA = {
-    date: "",
-    title: "",
-    description: "",
-    dm_notes: "",
+    session_date: "",
+    session_name: "",
+    session_description: "",
+    session_dm_notes: "",
   };
+
+  const [entry, setEntry] = useState(ENTRY_DATA);
+  const [loading, setLoading] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
 
   const { slug } = useParams();
   const entryKey = `entry-data-session`;
@@ -18,15 +22,62 @@ function NewSession() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const campaign_pk = searchParams.get("campaign_id");
+  const session_pk = searchParams.get("session_id");
 
-  const [entry, setEntry] = useState(() => {
-    try {
-      const saved = localStorage.getItem(entryKey);
-      return saved ? { ...ENTRY_DATA, ...JSON.parse(saved) } : ENTRY_DATA;
-    } catch {
-      return ENTRY_DATA;
+  async function getSession() {
+    const response = await fetch(`/api/get-session?session_pk=${session_pk}`, { credentials: "include" });
+
+    if (!response.ok) {
+      throw new Error("Could not fetch session");
     }
-  });
+
+    const data = await response.json();
+    return data.session;
+  }
+
+  useEffect(() => {
+    if (!session_pk) {
+      const saved = localStorage.getItem(entryKey);
+
+      if (saved) {
+        try {
+          setEntry({ ...ENTRY_DATA, ...JSON.parse(saved) });
+        } catch (error) {
+          console.error("Could not restore session draft:", error);
+        }
+      }
+
+      return;
+    }
+
+    async function loadSession() {
+      try {
+        setLoading(true);
+
+        const response = await fetch(`/api/get-session?session_pk=${session_pk}`, { credentials: "include" });
+
+        if (!response.ok) {
+          throw new Error("Could not fetch session");
+        }
+
+        const data = await response.json();
+        console.log("Fetched session:", data.session);
+        setEntry({
+          ...ENTRY_DATA,
+          ...data.session,
+          session_date: data.session.session_date ? new Date(data.session.session_date).toISOString().slice(0, 16) : "",
+        });
+
+        setIsEditing(true);
+      } catch (error) {
+        console.error("Error fetching session:", error);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    loadSession();
+  }, [session_pk]);
 
   function updateField(field, value) {
     setEntry((prev) => ({ ...prev, [field]: value }));
@@ -34,27 +85,24 @@ function NewSession() {
 
   async function handleSubmit(e) {
     e.preventDefault();
-    const form = e.target;
-    const formData = new FormData(form);
-
-    const formValues = {};
-    formData.forEach((value, key) => {
-      formValues[key] = value;
-    });
+    const formData = new FormData(e.target);
+    const formValues = Object.fromEntries(formData.entries());
 
     try {
-      const response = await fetch(`/api/create-session/${campaign_pk}`, {
+      const endpoint = session_pk ? `/api/update-session/${session_pk}` : `/api/create-session/${campaign_pk}`;
+      const response = await fetch(endpoint, {
         method: "POST",
         credentials: "include",
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(formValues),
+        body: JSON.stringify({ ...formValues }),
       });
 
       if (!response.ok) {
         throw new Error("Error creating session");
       }
+      localStorage.removeItem(entryKey);
       navigate(`/campaigns/${slug}?campaign_id=${campaign_pk}`);
     } catch (error) {
       console.error("Error creating session:", error);
@@ -62,7 +110,7 @@ function NewSession() {
   }
 
   return (
-    <MainLayout headerTitle="New session" color="purple">
+    <MainLayout headerTitle={isEditing ? "Edit session" : "New session"} color="purple">
       <form onSubmit={handleSubmit}>
         <div className="flex flex-col gap-6 max-w-1/2 *:bg-main-100/20 *:p-2 *:m-0 *:rounded-[10px] items-stretch [&_p]:max-w-[65ch]  relative mb-8 mb:mb-0 lg:mb-0">
           <Breadcrumb />
@@ -85,8 +133,8 @@ function NewSession() {
             labelText="Session title"
             required
             color="dark"
-            value={entry.session_title}
-            onChange={(e) => updateField("session_title", e.target.value)}
+            value={entry.session_name}
+            onChange={(e) => updateField("session_name", e.target.value)}
           ></InputField>
           <div className="grid gap-y-2">
             <label htmlFor="description" className="text-xl!">
@@ -97,8 +145,8 @@ function NewSession() {
               placeholder="Write something..."
               maxLength={MAX_TEXT}
               rows={10}
-              value={entry.description}
-              onChange={(e) => updateField("description", e.target.value)}
+              value={entry.session_description}
+              onChange={(e) => updateField("session_description", e.target.value)}
               className="w-full font-sans resize-none rounded-[10px] border-2 border-teal-800 bg-gray-100 px-5 py-3 text-base text-gray-900 placeholder:text-gray-500 transition focus:outline-none focus:ring-4 focus:ring-teal-800/20"
             ></textarea>
           </div>
@@ -111,8 +159,8 @@ function NewSession() {
               placeholder="Write something..."
               maxLength={MAX_TEXT}
               rows={7}
-              value={entry.dm_notes}
-              onChange={(e) => updateField("dm_notes", e.target.value)}
+              value={entry.session_dm_notes}
+              onChange={(e) => updateField("session_dm_notes", e.target.value)}
               className="w-full font-sans resize-none rounded-[10px] border-2 border-teal-800 bg-gray-100 px-5 py-3 text-base text-gray-900 placeholder:text-gray-500 transition focus:outline-none focus:ring-4 focus:ring-teal-800/20"
             ></textarea>
           </div>

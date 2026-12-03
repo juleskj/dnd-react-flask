@@ -45,6 +45,7 @@ def get_session():
         session = cursor.fetchone()
         if not session:
             return {"error": "Session not found"}, 404
+
         return {"session": session}, 200
     except Exception as ex:
         ic(ex)
@@ -91,6 +92,61 @@ def create_session(campaign_pk):
         ic(ex)
         if "db" in locals():
             db.rollback()
+        return {"error": "Could not create session"}, 500
+    finally:
+        if "db" in locals():
+            db.close()
+        if "cursor" in locals():
+            cursor.close()
+
+
+@sessions.route("/update-session/<session_pk>", methods=["POST"])
+def update_session(session_pk):
+    try:
+        session_pk = session_pk
+        data = request.get_json()
+        session_date = datetime.strptime(data.get("date"), "%Y-%m-%dT%H:%M")
+        session_name = dnd.validate_title()
+        session_description = dnd.validate_description()
+        session_dm_notes = dnd.validate_dm_notes() or None
+        db, cursor = dnd.db()
+        q = "UPDATE sessions SET session_date = %s, session_name = %s, session_description = %s, session_dm_notes = %s WHERE session_pk = %s"
+        cursor.execute(
+            q,
+            (
+                session_date,
+                session_name,
+                session_description,
+                session_dm_notes,
+                session_pk,
+            ),
+        )
+        db.commit()
+
+        return {"message": "Session updated successfully"}, 200
+    except Exception as ex:
+        ic(ex)
+        return {"error": "Could not update session"}, 500
+    finally:
+        if "db" in locals():
+            db.close()
+        if "cursor" in locals():
+            cursor.close()
+
+
+@sessions.route("/delete-session/<session_pk>", methods=["DELETE"])
+def delete_session(session_pk):
+    try:
+        session_pk = session_pk
+        db, cursor = dnd.db()
+        q = "DELETE FROM sessions WHERE session_pk = %s"
+        cursor.execute(q, (session_pk,))
+        db.commit()
+
+        return {"message": "Session deleted successfully"}, 200
+    except Exception as ex:
+        ic(ex)
+        return {"error": "Could not delete session"}, 500
     finally:
         if "db" in locals():
             db.close()

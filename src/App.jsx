@@ -49,6 +49,7 @@ function App() {
       <Route path="/campaigns/:slug" element={<SingleCampaign />} />
       <Route path="/campaigns/:slug/sessions" element={<SessionsView />} />
       <Route path="/campaigns/:slug/sessions/new-session" element={<NewSession />} />
+      <Route path="/campaigns/:slug/sessions/edit-session" element={<NewSession />} />
       <Route path="/campaigns/:campaignSlug/sessions/:sessionSlug" element={<SessionEntry />} />
       <Route path="/calendar" element={<Calendar />} />
       <Route path="/character" element={<Character />} />
