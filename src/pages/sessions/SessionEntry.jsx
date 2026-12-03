@@ -92,8 +92,7 @@ function SessionEntry() {
               <p>Campaign:</p>
               <p>{campaignSlug}</p>
             </span>
-            <h1 className="font-sans! text-4xl! font-light!">{session.session_name}</h1>
-            <h2 className="text-5xl!">The Battle of Azeroth </h2>
+            <h1 className="text-5xl!">{session.session_name}</h1>
           </div>
           <EditButton
             side="right"
@@ -106,8 +105,18 @@ function SessionEntry() {
         <section>
           <p className="max-w-lg">{session.session_description}</p>
         </section>
-        <p>DM notes (private): "epic battle"</p>
-        <p>Player notes (public): "epic battle" </p>
+        {session.session_player_notes && (
+          <div>
+            <p>DM notes (private): </p>
+            <p> {session.session_dm_notes}</p>
+          </div>
+        )}
+        {session.session_player_notes && (
+          <div>
+            <p>Player notes: </p>
+            <p>{session.session_player_notes}</p>
+          </div>
+        )}
         <section className="grid md:grid-cols-3 gap-3">
           <GoToPageCard cardTitle="Sargeras" additionalText="NPC" color="teal" />
           <GoToPageCard cardTitle="Sargeras" additionalText="NPC" color="teal" />

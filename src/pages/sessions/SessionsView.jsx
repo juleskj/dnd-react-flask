@@ -69,7 +69,7 @@ function SessionsView() {
             transform: `translateX(calc(-${currentIndex * 25}% - ${currentIndex * 0.25}rem))`,
           }}
         >
-          {sessions.map((session) => (
+          {sessions.map((session, index) => (
             <SessionCard
               key={session.session_pk}
               date={new Date(session.session_date).toLocaleString("da-DK", {
@@ -81,6 +81,7 @@ function SessionsView() {
               })}
               sessionNote={session.session_description.slice(0, 50) + (session.session_description.length > 50 ? "..." : "")}
               sessionName={session.session_name}
+              sessionNumber={sessions.length - index}
               slug={`session.sessionName?campaign_id=${campaign_pk}&session_id=${session.session_pk}`}
             />
           ))}

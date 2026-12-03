@@ -13,10 +13,11 @@ export default function SessionsOverview({ isResponsive, sessions }) {
 
   return (
     <div className={`grid gap-4 grid-cols-1 ${isResponsive && "md:grid-cols-2 lg:grid-cols-3"}`}>
-      {sessions.map((session) => (
+      {sessions.map((session, index) => (
         <SessionCard
           key={session.session_pk}
           sessionName={session.session_name}
+          sessionNumber={sessions.length - index}
           slug={`/campaigns/${currentCampaignSlug}/sessions/${session.session_name}?campaign_id=${campaign_pk}&session_id=${session.session_pk}`}
           isUpcoming={new Date(session.session_date).getTime() > currentDate}
           variant="small"

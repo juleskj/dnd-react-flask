@@ -40,7 +40,7 @@ def get_session():
     try:
         session_pk = request.args.get("session_pk")
         db, cursor = dnd.db()
-        q = "SELECT * FROM sessions WHERE session_pk=%s"
+        q = "SELECT * FROM sessions WHERE session_pk=%s ORDER BY session_date DESC"
         cursor.execute(q, (session_pk,))
         session = cursor.fetchone()
         if not session:
