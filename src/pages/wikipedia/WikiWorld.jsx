@@ -20,7 +20,7 @@ function WikiWorld() {
     setLoading(true);
     setError(null);
 
-    fetch(`/api/create-entries/${encodeURIComponent(worldSlug)}`, {
+    fetch(`/api/get-categories/${encodeURIComponent(worldSlug)}`, {
       signal: controller.signal,
     })
       .then((res) => {
@@ -43,7 +43,7 @@ function WikiWorld() {
 
   console.log(wikiCategories);
 
-  if (loading) return null; // eller en skeleton
+  if (loading) return null;
   if (error) return <p>{error}</p>;
 
   return (

@@ -12,63 +12,63 @@ function AddWikiBlock({
 }) {
   function addBlock(type) {
     const block = {
-      id: crypto.randomUUID().replaceAll("-", ""),
+      block_pk: crypto.randomUUID().replaceAll("-", ""),
       type,
       ...(type === "text" ? { content: "" } : { fileName: null }),
     };
 
     const updatedBlocks = [...blocks, block].map((block, index) => ({
       ...block,
-      block_order: String(index),
+      order: String(index),
     }));
 
     onChange(updatedBlocks);
   }
 
-  function updateBlock(id, changes) {
+  function updateBlock(block_pk, changes) {
     onChange(
       blocks.map((block) =>
-        block.id === id ? { ...block, ...changes } : block,
+        block.block_pk === block_pk ? { ...block, ...changes } : block,
       ),
     );
   }
 
-  function removeBlock(id) {
+  function removeBlock(block_pk) {
     const updatedBlocks = blocks
-      .filter((block) => block.id !== id)
+      .filter((block) => block.block_pk !== block_pk)
       .map((block, index) => ({
         ...block,
-        block_order: String(index),
+        order: String(index),
       }));
 
     onChange(updatedBlocks);
 
     setImageFiles((prev) => {
-      const { [id]: _removed, ...rest } = prev;
+      const { [block_pk]: _removed, ...rest } = prev;
       return rest;
     });
   }
 
-  function setBlockImage(id, file) {
-    setImageFiles((prev) => ({ ...prev, [id]: file }));
-    updateBlock(id, { fileName: file?.name ?? null });
+  function setBlockImage(block_pk, file) {
+    setImageFiles((prev) => ({ ...prev, [block_pk]: file }));
+    updateBlock(block_pk, { fileName: file?.name ?? null });
   }
 
   return (
     <div className="flex flex-col gap-4">
       {blocks.map((block) => (
-        <div key={block.id} className="flex flex-col ">
+        <div key={block.block_pk} className="flex flex-col ">
           {block.type === "text" ? (
             editing ? (
               <>
                 <textarea
-                  name={`entry_text_${block.id}`}
+                  name={`entry_text_${block.block_pk}`}
                   placeholder="Write something..."
                   maxLength={MAX_TEXT}
                   rows={10}
                   value={block.content}
                   onChange={(e) =>
-                    updateBlock(block.id, { content: e.target.value })
+                    updateBlock(block.block_pk, { content: e.target.value })
                   }
                   className="w-full font-sans resize-none rounded-[10px] border-2 border-teal-800 bg-gray-100 px-5 py-3 text-base text-gray-900 placeholder:text-gray-500 transition focus:outline-none focus:ring-4 focus:ring-teal-800/20"
                 ></textarea>
@@ -81,10 +81,10 @@ function AddWikiBlock({
             )
           ) : editing ? (
             <UploadImg
-              imgId={block.id}
-              imageFile={imageFiles[block.id] ?? null}
+              imgId={block.block_pk}
+              imageFile={imageFiles[block.block_pk] ?? null}
               existingUrl={block.imageUrl}
-              setImageFile={(file) => setBlockImage(block.id, file)}
+              setImageFile={(file) => setBlockImage(block.block_pk, file)}
             ></UploadImg>
           ) : (
             block.imageUrl && (
@@ -95,7 +95,7 @@ function AddWikiBlock({
           {blocks.length > 1 && editing && (
             <button
               type="button"
-              onClick={() => removeBlock(block.id)}
+              onClick={() => removeBlock(block.block_pk)}
               className="self-end text-sm underline"
             >
               Remove
