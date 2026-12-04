@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 
-function EditButton({ onEdit, side = "left" }) {
+function EditButton({ onEdit, side = "left", editOption = true, onDelete }) {
   const [isOpen, setIsOpen] = useState(false);
   const menuRef = useRef(null);
 
@@ -20,10 +20,10 @@ function EditButton({ onEdit, side = "left" }) {
   }, []);
 
   return (
-    <div className="relative" ref={menuRef}>
+    <div className="relative w-full h-10" ref={menuRef}>
       <button
         type="button"
-        className="grid place-items-center cursor-pointer align-left"
+        className={`grid place-items-center cursor-pointer align-left absolute ${side === "left" ? "left-0" : "right-0"}`}
         onClick={() => setIsOpen(true)}
         aria-label="Open menu"
         aria-expanded={isOpen}
@@ -43,7 +43,7 @@ function EditButton({ onEdit, side = "left" }) {
 
       {isOpen && (
         <div
-          className={`absolute ${side === "left" ? "left-0" : "-right-1.5"} top-0 text-right mr-2 z-50  w-40 rounded-lg border-2 bg-light-100 p-3 shadow-lg`}
+          className={`absolute ${side === "left" ? "left-0" : "-right-1.5"} top-8 text-right mr-2 z-50  w-40 rounded-lg border-2 bg-light-100 p-3 shadow-lg`}
         >
           <div className="flex justify-items-start ">
             <button
@@ -67,18 +67,20 @@ function EditButton({ onEdit, side = "left" }) {
           </div>
 
           <ul className="flex flex-col gap-2 ">
-            <li>
-              <button
-                className=" cursor-pointer underline"
-                type="button"
-                onClick={() => {
-                  setIsOpen(false);
-                  onEdit();
-                }}
-              >
-                Edit
-              </button>
-            </li>
+            {editOption && (
+              <li>
+                <button
+                  className=" cursor-pointer underline"
+                  type="button"
+                  onClick={() => {
+                    setIsOpen(false);
+                    onEdit();
+                  }}
+                >
+                  Edit
+                </button>
+              </li>
+            )}
 
             <li>
               <button
@@ -99,7 +101,7 @@ function EditButton({ onEdit, side = "left" }) {
                 type="button"
                 onClick={() => {
                   setIsOpen(false);
-                  // Delete functionality here
+                  onDelete();
                 }}
               >
                 Delete

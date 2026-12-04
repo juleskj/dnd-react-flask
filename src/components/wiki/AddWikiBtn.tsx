@@ -92,11 +92,14 @@ function AddWikiBtn({
             </svg>
           </button>
 
-          <form className="flex" onSubmit={handleSubmit}>
+          <form
+            className="grid grid-row-2 lg:grid-cols-[2fr_auto] gap-2 items-stretch"
+            onSubmit={handleSubmit}
+          >
             <div>
               <label htmlFor="wiki-title">Give your work a title</label>
               <input
-                className="border-2 border-main-300 rounded-full py-1 px-2"
+                className="border-2 border-main-300 rounded-full py-1 px-2 w-full"
                 id="wiki-title"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
@@ -105,7 +108,7 @@ function AddWikiBtn({
             </div>
 
             <button
-              className="text-light-100 bg-main-300  p-2 rounded-[10px] w-fit cursor-pointer"
+              className="text-light-100 bg-main-300  p-2 rounded-[10px] w-full cursor-pointer"
               type="submit"
             >
               Submit

@@ -35,7 +35,7 @@ function App() {
       <Route path="/" element={<Home />} />
       <Route path="/calendar" element={<Calendar />} />
       <Route path="/character" element={<Character />} />
-      <Route path="/character/:slug" element={<CharacterEntry />} />
+      <Route path="/character/:characterPk" element={<CharacterEntry />} />
 
       {/* sing up and login pages */}
       <Route path="/login" element={<Login />} />

@@ -1,5 +1,4 @@
-import { useEffect, useRef, useState } from "react";
-import fromSlug from "./FromSlug";
+import { useEffect, useState } from "react";
 
 export const ABILITIES = [
   { name: "strength", skills: ["athletics"] },
@@ -61,33 +60,8 @@ const GROUPS = [
   "spellcasting",
 ];
 
-function loadCharacter(slug) {
-  const defaults = createCharacter(slug);
-  if (slug) defaults.name = fromSlug(slug); // ← new line
-  try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    if (!saved) return defaults;
-
-    const merged = { ...defaults, ...saved };
-    for (const group of GROUPS) {
-      merged[group] = { ...defaults[group], ...saved[group] };
-    }
-    return merged;
-  } catch {
-    return defaults;
-  }
-}
-
-function saveCharacter(character) {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(character));
-  } catch {
-    /* storage full or blocked: ignore */
-  }
-}
-
-export const createCharacter = (slug) => ({
-  name: slug ? fromSlug(slug) : "",
+export const createCharacter = () => ({
+  name: "",
   level: 1,
   inspiration: false,
   info: {
@@ -124,41 +98,54 @@ export const createCharacter = (slug) => ({
   equipment: "",
   personality: { traits: "", ideals: "", bonds: "", flaws: "" },
   cantrips: [newCantrip(), newCantrip(), newCantrip()],
-
   spellcasting: {
     ability: "intelligence",
     spells: [newSpell(), newSpell()],
   },
 });
 
-const STORAGE_KEY = "dnd-character";
+export function useCharacter(characterPk) {
+  const [character, setCharacter] = useState(createCharacter);
+  const [loadedPk, setLoadedPk] = useState(null);
+  const url = `/api/character-sheet/${characterPk}`;
 
-export function useCharacter(slug) {
-  const [character, setCharacter] = useState(() => loadCharacter(slug));
-  // autosave on every change
-  const latest = useRef(character);
-  latest.current = character;
-
-  // debounced autosave: waits until the user pauses for 1s
   useEffect(() => {
-    const timer = setTimeout(() => saveCharacter(character), 1000);
+    fetch(url)
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      })
+      .then(({ sheet }) => {
+        const defaults = createCharacter();
+        const merged = { ...defaults, ...sheet };
+        for (const group of GROUPS) {
+          merged[group] = { ...defaults[group], ...sheet[group] };
+        }
+        setCharacter(merged);
+        setLoadedPk(characterPk);
+      })
+      .catch((error) => console.error("Could not load sheet:", error));
+  }, [characterPk, url]);
+
+  // autosave after 1s pause, but never before the sheet has loaded
+  useEffect(() => {
+    if (loadedPk !== characterPk) return;
+
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ sheet: character }),
+        });
+        if (!res.ok) throw new Error((await res.json()).error);
+      } catch (error) {
+        console.error("Could not save sheet:", error);
+      }
+    }, 1000);
+
     return () => clearTimeout(timer);
-  }, [character]);
-
-  // save immediately if the tab is closed or hidden before the timer fires
-  useEffect(() => {
-    const flush = () => saveCharacter(latest.current);
-    const onVisibility = () => {
-      if (document.visibilityState === "hidden") flush();
-    };
-
-    window.addEventListener("pagehide", flush);
-    document.addEventListener("visibilitychange", onVisibility);
-    return () => {
-      window.removeEventListener("pagehide", flush);
-      document.removeEventListener("visibilitychange", onVisibility);
-    };
-  }, []);
+  }, [character, loadedPk, characterPk, url]);
 
   const setField = (field, value) =>
     setCharacter((prev) => ({ ...prev, [field]: value }));
