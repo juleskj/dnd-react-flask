@@ -58,14 +58,23 @@ function WikiWorld() {
         to={`/wiki/${worldSlug}/new-entry`}
         btnText="add new content"
       ></AddButton>
-      {wikiCategories.map((categorie) => (
-        <WikiCategory
-          key={categorie.id}
-          title={categorie.name}
-          worldSlug={worldSlug}
-          entries={categorie.entries}
-        />
-      ))}
+      {wikiCategories.length > 0 ? (
+        wikiCategories.map((categorie) => (
+          <WikiCategory
+            key={categorie.id}
+            title={categorie.name}
+            worldSlug={worldSlug}
+            entries={categorie.entries}
+          />
+        ))
+      ) : (
+        <article
+          className="flex flex-row items-center justify-between py-8 px-4 rounded-[10px]
+                    w-full border-2 border-dashed border-main-300 bg-main-100/40 text-main-400"
+        >
+          <h3>create a new entry</h3>
+        </article>
+      )}
     </MainLayout>
   );
 }

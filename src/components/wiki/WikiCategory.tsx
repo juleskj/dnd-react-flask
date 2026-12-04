@@ -17,7 +17,7 @@ function WikiCategory({
 }) {
   return (
     <article key={key} className="border-t-2 border-main-200">
-      <h3>{title}</h3>
+      <h3 className="text-3xl! first-letter:capitalize">{title}</h3>
       <ul className="*:py-1">
         {entries.map((entry) => (
           <WikiEntry

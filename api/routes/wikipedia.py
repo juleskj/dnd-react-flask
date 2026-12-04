@@ -150,8 +150,11 @@ def create_entries(slug = ""):
             cursor.execute(entryQ,(entry_pk, category_pk, entry_title))
 
             for order, block in enumerate(blocks):
-                block_content = v.validate_text(block["content"])
+                block_content = block["content"]
                 block_pk = block["block_pk"]
+
+                if block["type"] == "text":
+                    block_content = v.validate_text(block_content)
 
                 if block["type"] == "image":
                     block_content = wh.save_block_image(block_content)
@@ -182,7 +185,7 @@ def create_entries(slug = ""):
             return jsonify({
                 "success": True,
                 "message": "Entry created successfully",
-                "entry_id": entry_pk     
+                "entry_title": entry_title     
                 
             }), 201
         except Exception as ex:
@@ -282,19 +285,23 @@ def edit_entry(entry_pk):
         saved_blocks = []
 
         for order, block in enumerate(blocks):
-            content = v.validate_text(block.get("content", ""))
-            if block["type"] == "image" and content.startswith("data:"):
-                content = wh.save_block_image(content)
+            block_content = block.get("content", "")
+
+            if block["type"] == "text":
+                block_content = v.validate_text(block_content)
+
+            if block["type"] == "image" and block_content.startswith("data:"):
+                block_content = wh.save_block_image(block_content)
 
             block_pk = uuid.uuid4().hex
             cursor.execute(
                 """INSERT INTO wiki_blocks
                 (block_pk, entry_fk, block_type, block_content, block_order)
                 VALUES (%s, %s, %s, %s, %s)""",
-                (block_pk, entry_pk, block["type"], content, order))
+                (block_pk, entry_pk, block["type"], block_content, order))
 
             saved_blocks.append({"block_pk": block_pk, "type": block["type"],
-                                "content": content, "order": order})
+                                "content": block_content, "order": order})
 
         for detail in details:
             cursor.execute(
