@@ -4,14 +4,14 @@ from icecream import ic
 import dnd
 import traceback, os, uuid, json
 
-from .wikipedia_helpers import create_of_get_category, save_block_image, BLOCK_IMAGE_FOLDER, delete_block_image
+import wikipedia_helpers as wh
 
 wiki = Blueprint('wiki', __name__)
 
 
 @wiki.get('/api/block-images/<filename>')
 def block_image(filename):
-    return send_from_directory(os.path.abspath(BLOCK_IMAGE_FOLDER), filename)
+    return send_from_directory(os.path.abspath(wh.BLOCK_IMAGE_FOLDER), filename)
 
 
 @wiki.route('/api/create-wiki', methods=['POST','GET'])
@@ -48,7 +48,7 @@ def create_wiki():
                 data = request.get_json(silent=True) or {}
                 wiki_pk = uuid.uuid4().hex
 
-                wiki_title = data.get("wiki_title", "").strip()
+                wiki_title = wh.validate_text(data.get("wiki_title"))
 
                 db, cursor = dnd.db()
                 q="INSERT INTO `wikipedia`(`wiki_pk`, `user_fk`, `wiki_name`) VALUES (%s,%s,%s)"
@@ -114,8 +114,8 @@ def create_entries(slug = ""):
     if request.method == "POST" and user:
         try:
             data = request.get_json(silent=True) or {}
-            entry_title = (data.get("entry_title") or "").strip()
-            category_name = (data.get("category_name") or "").strip()
+            entry_title = wh.validate_text(data.get("entry_title"))
+            category_name = wh.validate_text(data.get("category_name", ""))
             category_is_new = data.get("category_is_new", False)
 
             if isinstance(category_is_new, str):
@@ -143,17 +143,17 @@ def create_entries(slug = ""):
             
             db,cursor = dnd.db()
 
-            category_pk = create_of_get_category(category_is_new,cursor,wiki_name,category_name)
+            category_pk = wh.create_of_get_category(category_is_new,cursor,wiki_name,category_name)
             
             entryQ="INSERT INTO `wiki_entries`(`entry_pk`, `category_fk`, `entry_name`) VALUES (%s,%s,%s)"
             cursor.execute(entryQ,(entry_pk, category_pk, entry_title))
 
             for order, block in enumerate(blocks):
-                block_content = block["content"]
+                block_content = wh.validate_text(block["content"])
                 block_pk = block["block_pk"]
 
                 if block["type"] == "image":
-                    block_content = save_block_image(block_content)
+                    block_content = wh.save_block_image(block_content)
 
                 blockQ = """INSERT INTO wiki_blocks
                             (block_pk, entry_fk, block_type, block_content, block_order)
@@ -281,9 +281,9 @@ def edit_entry(entry_pk):
         saved_blocks = []
 
         for order, block in enumerate(blocks):
-            content = block.get("content", "")
+            content = wh.validate_text(block.get("content", ""))
             if block["type"] == "image" and content.startswith("data:"):
-                content = save_block_image(content)
+                content = wh.save_block_image(content)
 
             block_pk = uuid.uuid4().hex
             cursor.execute(
@@ -317,7 +317,7 @@ def edit_entry(entry_pk):
                 "SELECT 1 FROM wiki_blocks WHERE block_content = %s LIMIT 1",
                 (filename,))
             if filename and not cursor.fetchone():
-                delete_block_image(filename)
+                wh.delete_block_image(filename)
 
         return {"success": True, "blocks": saved_blocks}, 200
 
