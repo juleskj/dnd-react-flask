@@ -1,11 +1,19 @@
 import time 
 from flask import Flask
 import dnd
-
 from icecream import ic
-
+from flask import Flask
 
 app = Flask(__name__)
+
+from routes.wikipedia import wiki
+
+
+app.register_blueprint(wiki)
+
+
+if __name__ == '__main__':
+    app.run(debug=True)
 
 @app.route('/api/time')
 def get_current_time():
@@ -24,8 +32,7 @@ def get_users():
     
         if one_user is None:
             return {"error": "User not found"}, 404
-        
-        
+                
         return one_user
 
     except Exception as ex:

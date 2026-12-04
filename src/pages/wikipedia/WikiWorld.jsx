@@ -5,46 +5,46 @@ import Breadcrumb from "../../components/navigation/BreadCrumb";
 import fromSlug from "../../utils/FromSlug";
 import toSlug from "../../utils/ToSlug";
 import AddButton from "../../components/AddButton";
-
-function makeEntries(prefix, names) {
-  return names.map((name, i) => ({
-    id: `${prefix}-${i + 1}`,
-    name,
-    slug: toSlug(name),
-  }));
-}
-
-const NPCS = makeEntries("npc", [
-  "Sargers",
-  "The Jailer",
-  "Mira Ashwood",
-  "Old Tomas the Ferryman",
-]);
-
-const LOCATIONS = makeEntries("loc", [
-  "Mists of Pandaria",
-  "Legion",
-  "Port Brasswater",
-  "The Sunken Archive",
-]);
-
-const MONSTERS = makeEntries("mon", [
-  "Trolls",
-  "Ash Wraith",
-  "Cave Drake",
-  "The Hollow Stag",
-]);
-
-const LORE = makeEntries("lore", [
-  "Battle of Azeroth",
-  "The Shattered Crown",
-  "Founding of the Guild",
-  "The Long Winter",
-]);
+import { useEffect, useState } from "react";
 
 function WikiWorld() {
   const { slug } = useParams();
   const worldSlug = slug ?? "";
+
+  const [wikiCategories, setWikiCategories] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setLoading(true);
+    setError(null);
+
+    fetch(`/api/get-categories/${encodeURIComponent(worldSlug)}`, {
+      signal: controller.signal,
+    })
+      .then((res) => {
+        if (res.status === 404) throw new Error("World not found");
+        if (!res.ok) throw new Error("Failed to fetch wiki");
+        return res.json();
+      })
+      .then((data) => setWikiCategories(data))
+      .catch((err) => {
+        if (err.name === "AbortError") return; // ignoreres
+        console.error(err);
+        setError(err.message);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+
+    return () => controller.abort();
+  }, [worldSlug]);
+
+  console.log(wikiCategories);
+
+  if (loading) return null;
+  if (error) return <p>{error}</p>;
 
   return (
     <MainLayout
@@ -58,14 +58,14 @@ function WikiWorld() {
         to={`/wiki/${worldSlug}/new-entry`}
         btnText="add new content"
       ></AddButton>
-      <WikiCategory title="NPC" worldSlug={worldSlug} entries={NPCS} />
-      <WikiCategory
-        title="Locations"
-        worldSlug={worldSlug}
-        entries={LOCATIONS}
-      />
-      <WikiCategory title="Monsters" worldSlug={worldSlug} entries={MONSTERS} />
-      <WikiCategory title="Lore" worldSlug={worldSlug} entries={LORE} />
+      {wikiCategories.map((categorie) => (
+        <WikiCategory
+          key={categorie.id}
+          title={categorie.name}
+          worldSlug={worldSlug}
+          entries={categorie.entries}
+        />
+      ))}
     </MainLayout>
   );
 }

@@ -13,13 +13,17 @@ import AddWikiCategori from "../../components/wiki/AddWikiCategori";
 
 import AddWikiBlock from "../../components/wiki/AddWikiBlock";
 import Button from "../../components/Button";
+import fromSlug from "../../utils/FromSlug";
+import toDataUrl from "../../utils/ToDataUrl";
+
+const newBlock = crypto.randomUUID().replaceAll("-", "");
 
 const ENTRY_DATA = {
   entry_title: "",
-  blocks: [{ id: "first", type: "text", content: "" }], // starts with on textarea
+  blocks: [{ block_pk: newBlock, type: "text", content: "", block_order: "0" }], // starts with on textarea
   details: [],
-  links: [],
-  categori: null,
+  context: [],
+  category: null,
 };
 
 function WikiCreateEntry() {
@@ -45,43 +49,151 @@ function WikiCreateEntry() {
     localStorage.setItem(entryKey, JSON.stringify(entry));
   }, [entry, entryKey]);
 
+  // when a field gets a change it updates the entry
   function updateField(field, value) {
     setEntry((prev) => ({ ...prev, [field]: value }));
   }
 
-  function handleSave() {
-    console.log("entry:", entry);
-    console.log("images:", imageFiles);
+  async function handleSave() {
+    const title = entry.entry_title.trim();
+    const category = entry.category;
+    if (!title) return;
+
+    try {
+      const blocksToSend = await Promise.all(
+        entry.blocks.map(async (block) => {
+          if (block.type !== "image") return block;
+
+          const file = imageFiles[block.block_pk];
+          if (!file) throw new Error("Choose an image for every image block");
+
+          return { ...block, content: await toDataUrl(file) };
+        }),
+      );
+
+      const response = await fetch(`/api/create-entries`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          entry_title: title,
+          category_name: category.name,
+          category_is_new: category.isNew,
+          blocks: JSON.stringify(blocksToSend),
+          details: JSON.stringify(entry.details ?? []),
+          context: JSON.stringify(entry.context ?? []),
+          wiki_world: worldSlug,
+        }),
+      });
+
+      const data = await response.json();
+      console.log(data);
+
+      if (!response.ok) {
+        throw new Error(data.error || "Failed to create wiki");
+      }
+
+      if (data.success) {
+        localStorage.removeItem(entryKey);
+        alert("entry created");
+      }
+    } catch (err) {
+      console.error(err);
+    }
   }
 
+  const [categories, setCategories] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  console.log(worldSlug);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setLoading(true);
+    setError(null);
+
+    fetch(`/api/get-categories/${encodeURIComponent(worldSlug)}`, {
+      signal: controller.signal,
+    })
+      .then((res) => {
+        if (res.status === 404) throw new Error("categories not found");
+        if (!res.ok) throw new Error("Failed to fetch categories");
+        return res.json();
+      })
+      .then((data) => setCategories(data))
+      .catch((err) => {
+        if (err.name === "AbortError") return; // ignoreres
+        console.error(err);
+        setError(err.message);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+
+    return () => controller.abort();
+  }, []);
+
+  console.log(categories);
+
+  if (error) return <p>{error}</p>;
+
   return (
-    <MainLayout headerTitle="New content" color="teal" css="lg:grid lg:grid-cols-2 lg:items-start lg:gap-16 md:gap-8 ">
+    <MainLayout
+      headerTitle="New content"
+      color="teal"
+      css="lg:grid lg:grid-cols-2 lg:items-start lg:gap-16 md:gap-8 "
+    >
       <section className="flex flex-col gap-6 *:bg-main-100/20 *:p-2 *:m-0 *:rounded-[10px] items-stretch [&_p]:max-w-[65ch]  relative mb-8 mb:mb-0 lg:mb-0">
         <Breadcrumb></Breadcrumb>
-        <AddWikiCategori categori={entry.categori} onChange={(categori) => updateField("categori", categori)} />
+        <AddWikiCategori
+          categories={categories}
+          category={entry.category}
+          onChange={(category) => updateField("category", category)}
+        />
         <InputField
           type="text"
           placeholder="create a title"
           iDhtmlFor="entry-title"
           inputName="entry_title"
           labelText=" Entry title"
-          required
+          required={true}
           color="dark"
           value={entry.entry_title}
           onChange={(e) => updateField("entry_title", e.target.value)}
         ></InputField>
 
-        <AddWikiBlock blocks={entry.blocks} onChange={(blocks) => updateField("blocks", blocks)} imageFiles={imageFiles} setImageFiles={setImageFiles}></AddWikiBlock>
+        <AddWikiBlock
+          blocks={entry.blocks}
+          onChange={(blocks) => updateField("blocks", blocks)}
+          imageFiles={imageFiles}
+          setImageFiles={setImageFiles}
+        ></AddWikiBlock>
 
-        <EntryDetailList editing={true} details={entry.details} onChange={(details) => updateField("details", details)}></EntryDetailList>
+        <EntryDetailList
+          editing={true}
+          details={entry.details}
+          onChange={(details) => updateField("details", details)}
+        ></EntryDetailList>
       </section>
 
-      <section className={`sticky [transition:transform_0.3s_ease-in,0.3s_linear]  ${scrollDirection === "down" ? "top-5" : "top-25"}`}>
-        <ContextLinkWrapper worldSlug={worldSlug} links={entry.links} onChange={(links) => updateField("links", links)} />
+      <section
+        className={`sticky [transition:transform_0.3s_ease-in,0.3s_linear]  ${scrollDirection === "down" ? "top-5" : "top-25"}`}
+      >
+        <ContextLinkWrapper
+          worldSlug={worldSlug}
+          contextLinks={entry.context}
+          categoriesEntries={categories}
+          onChange={(context) => updateField("context", context)}
+        />
       </section>
-      {/* see the preview of whats getting saved */}
-      {/* <pre className="text-xs">{JSON.stringify({ ...entry }, null, 2)}</pre> */}
-      <Button buttonText="save entry" type="button" onClick={handleSave}></Button>
+
+      <Button
+        buttonText="save entry"
+        type="button"
+        onClick={handleSave}
+      ></Button>
     </MainLayout>
   );
 }

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-function UploadImg({ imgId, imageFile, setImageFile }) {
+function UploadImg({ imgId, imageFile, setImageFile, existingUrl }) {
   const [preview, setPreview] = useState("https://placehold.co/600x400");
 
   useEffect(() => {
@@ -17,10 +17,10 @@ function UploadImg({ imgId, imageFile, setImageFile }) {
   return (
     <>
       <img
-        src={preview}
+        src={imageFile ? preview : existingUrl || preview}
         alt="entry image"
         id={`upload-img-${imgId}`}
-        className="w-full mb-2 max-h-75 object-cover border-2 border-main-300 rounded-[10px]"
+        className="w-full rounded-[10px] mb-2 max-h-75 object-cover border-2 border-main-300"
       />
 
       <label
