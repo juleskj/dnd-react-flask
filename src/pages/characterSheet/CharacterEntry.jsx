@@ -19,6 +19,7 @@ import Stabilized from "../../components/character-sheet/Stabilized";
 
 function Character() {
   const { slug } = useParams();
+
   const {
     character: c,
     setField,
@@ -151,7 +152,7 @@ function Character() {
           />
         </section>
 
-        <artile className="grid gap-2 md:grid-cols-2 md:col-span-2 lg:grid-cols-2 lg:col-span-2">
+        <article className="grid gap-2 md:grid-cols-2 md:col-span-2 lg:grid-cols-2 lg:col-span-2">
           <LinedTextarea
             label="personality trait"
             value={c.personality.traits}
@@ -172,7 +173,7 @@ function Character() {
             value={c.personality.flaws}
             setValue={(v) => setIn("personality", "flaws", v)}
           />
-        </artile>
+        </article>
       </section>
 
       {/* appearance section*/}

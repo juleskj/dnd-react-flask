@@ -7,9 +7,10 @@ from flask import Flask
 app = Flask(__name__)
 
 from routes.wikipedia import wiki
-
+from routes.character_sheet import char_sheet
 
 app.register_blueprint(wiki)
+app.register_blueprint(char_sheet)
 
 
 if __name__ == '__main__':

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import MainLayout from "../../layouts/MainLayout";
 import WikiWorld from "../../components/wiki/WikiWorld";
 import toSlug from "../../utils/ToSlug";
@@ -9,42 +9,69 @@ function Character() {
     {
       id: "1",
       characterName: "alex",
-      slug: toSlug("alex"),
     },
     {
       id: "2",
       characterName: "luna",
-      slug: toSlug("luna"),
     },
     {
       id: "3",
       characterName: "sheldon cooper",
-      slug: toSlug("sheldon cooper"),
     },
-    { id: "4", characterName: "cactus", slug: toSlug("cactus") },
+    { id: "4", characterName: "cactus" },
   ];
 
-  const [Character, setCharacter] = useState(DRAFT_CHARACTER);
+  if (!localStorage.getItem("characters")) {
+    localStorage.setItem("characters", JSON.stringify(DRAFT_CHARACTER));
+  }
 
-  function addCampaign(title) {
-    const newCampaign = {
-      id: crypto.randomUUID(),
+  const [characters, setCharacters] = useState(
+    JSON.parse(localStorage.getItem("characters")),
+  );
+
+  async function addCharacter(title) {
+    const newCharacter = {
+      id: crypto.randomUUID().replaceAll("-", ""),
       characterName: title,
-      slug: title.toLowerCase().replace(/\s+/g, "-"),
     };
-    // later save to local storage
-    setCharacter((prev) => [...prev, newCampaign]);
+
+    setCharacters((prev) => [...prev, newCharacter]);
+
+    localStorage.setItem(
+      "characters",
+      JSON.stringify([...characters, newCharacter]),
+    );
+
+    try {
+      const response = await fetch("/api/create-character-view", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ newCharacter: newCharacter }),
+      });
+
+      const data = await response.json();
+
+      console.log(data);
+
+      if (!response.ok) {
+        throw new Error(data.error || "Failed to create wiki");
+      }
+    } catch (error) {
+      console.error("Error creating character:", error);
+    }
   }
   return (
     <MainLayout headerTitle="Character" color="teal">
-      <AddWikiBtn btnText="Create new campaign" onAdd={addCampaign} />
+      <AddWikiBtn btnText="Create new character" onAdd={addCharacter} />
       <section className="grid md:grid-cols-2 gap-y-4 gap-x-8 my-8">
-        {Character.map((campaign) => (
+        {characters.map((character) => (
           <WikiWorld
-            key={campaign.id}
-            id={campaign.id}
-            worldTitle={campaign.characterName}
-            to={`/character/${campaign.slug}`}
+            key={character.id}
+            id={character.id}
+            worldTitle={character.characterName}
+            to={`/character/${toSlug(character.characterName)}`}
           />
         ))}
       </section>

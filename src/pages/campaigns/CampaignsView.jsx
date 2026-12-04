@@ -28,7 +28,7 @@ function Campaigns() {
 
   function addCampaign(title) {
     const newCampaign = {
-      id: crypto.randomUUID(),
+      id: crypto.randomUUID().replaceAll("-", ""),
       worldTitle: title,
       slug: title.toLowerCase().replace(/\s+/g, "-"),
     };

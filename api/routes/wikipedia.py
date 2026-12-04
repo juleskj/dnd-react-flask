@@ -4,7 +4,8 @@ from icecream import ic
 import dnd
 import traceback, os, uuid, json
 
-import wikipedia_helpers as wh
+from routes import wikipedia_helpers as wh
+from routes import validate as v
 
 wiki = Blueprint('wiki', __name__)
 
@@ -48,7 +49,7 @@ def create_wiki():
                 data = request.get_json(silent=True) or {}
                 wiki_pk = uuid.uuid4().hex
 
-                wiki_title = wh.validate_text(data.get("wiki_title"))
+                wiki_title = v.validate_text(data.get("wiki_title"))
 
                 db, cursor = dnd.db()
                 q="INSERT INTO `wikipedia`(`wiki_pk`, `user_fk`, `wiki_name`) VALUES (%s,%s,%s)"
@@ -114,8 +115,8 @@ def create_entries(slug = ""):
     if request.method == "POST" and user:
         try:
             data = request.get_json(silent=True) or {}
-            entry_title = wh.validate_text(data.get("entry_title"))
-            category_name = wh.validate_text(data.get("category_name", ""))
+            entry_title = v.validate_text(data.get("entry_title"))
+            category_name = v.validate_text(data.get("category_name", ""))
             category_is_new = data.get("category_is_new", False)
 
             if isinstance(category_is_new, str):
@@ -149,7 +150,7 @@ def create_entries(slug = ""):
             cursor.execute(entryQ,(entry_pk, category_pk, entry_title))
 
             for order, block in enumerate(blocks):
-                block_content = wh.validate_text(block["content"])
+                block_content = v.validate_text(block["content"])
                 block_pk = block["block_pk"]
 
                 if block["type"] == "image":
@@ -281,7 +282,7 @@ def edit_entry(entry_pk):
         saved_blocks = []
 
         for order, block in enumerate(blocks):
-            content = wh.validate_text(block.get("content", ""))
+            content = v.validate_text(block.get("content", ""))
             if block["type"] == "image" and content.startswith("data:"):
                 content = wh.save_block_image(content)
 

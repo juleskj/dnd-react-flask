@@ -73,12 +73,3 @@ def delete_block_image(filename):
 
 
 
-TEXT_RE = re.compile(r"\A[^<>\x00-\x08\x0B\x0C\x0E-\x1F\x7F]{0,10000}\Z")
-
-def validate_text(text: str) -> str:
-    if not isinstance(text, str):
-        raise ValueError("Content must be text")
-    text = text.replace("\r\n", "\n").strip()
-    if not TEXT_RE.fullmatch(text):
-        raise ValueError("Text can be at most 10000 characters and cannot contain < or >")
-    return text

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import fromSlug from "./FromSlug";
 
 export const ABILITIES = [
   { name: "strength", skills: ["athletics"] },
@@ -61,8 +62,8 @@ const GROUPS = [
 ];
 
 function loadCharacter(slug) {
-  const defaults = createCharacter();
-  if (slug) defaults.name = slug.replaceAll("-", " "); // ← new line
+  const defaults = createCharacter(slug);
+  if (slug) defaults.name = fromSlug(slug); // ← new line
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
     if (!saved) return defaults;
@@ -85,8 +86,8 @@ function saveCharacter(character) {
   }
 }
 
-export const createCharacter = () => ({
-  name: "",
+export const createCharacter = (slug) => ({
+  name: slug ? fromSlug(slug) : "",
   level: 1,
   inspiration: false,
   info: {
