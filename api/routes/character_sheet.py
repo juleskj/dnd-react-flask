@@ -48,7 +48,13 @@ def create_character_view():
             try:
                 user_pk = "8813d4956ab74e7bb2b8ff6d43c60f29"
                 db,cursor = dnd.db()
-                q="SELECT * FROM `characters` WHERE `user_fk`= %s"
+                q= """SELECT c.character_pk, c.character_name,
+                JSON_VALUE(s.sheet, '$.level') AS level,
+                JSON_VALUE(s.sheet, '$.info.race') AS race
+                FROM characters c
+                LEFT JOIN character_sheets s ON s.character_fk = c.character_pk
+                WHERE c.user_fk = %s"""
+   
                 cursor.execute(q,(user_pk,))
 
                 characters = cursor.fetchall()

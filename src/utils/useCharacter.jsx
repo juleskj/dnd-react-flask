@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 export const ABILITIES = [
   { name: "strength", skills: ["athletics"] },
@@ -109,6 +109,9 @@ export function useCharacter(characterPk) {
   const [loadedPk, setLoadedPk] = useState(null);
   const url = `/api/character-sheet/${characterPk}`;
 
+  const [saveStatus, setSaveStatus] = useState("");
+  const lastSaved = useRef("");
+
   useEffect(() => {
     fetch(url)
       .then((res) => {
@@ -121,6 +124,7 @@ export function useCharacter(characterPk) {
         for (const group of GROUPS) {
           merged[group] = { ...defaults[group], ...sheet[group] };
         }
+        lastSaved.current = JSON.stringify(merged);
         setCharacter(merged);
         setLoadedPk(characterPk);
       })
@@ -131,6 +135,9 @@ export function useCharacter(characterPk) {
   useEffect(() => {
     if (loadedPk !== characterPk) return;
 
+    const body = JSON.stringify(character);
+    if (body === JSON.stringify(JSON.parse(lastSaved.current))) return;
+
     const timer = setTimeout(async () => {
       try {
         const res = await fetch(url, {
@@ -139,13 +146,22 @@ export function useCharacter(characterPk) {
           body: JSON.stringify({ sheet: character }),
         });
         if (!res.ok) throw new Error((await res.json()).error);
+        lastSaved.current = body;
+        setSaveStatus("saved");
       } catch (error) {
         console.error("Could not save sheet:", error);
+        setSaveStatus("error");
       }
-    }, 1000);
+    }, 3000);
 
     return () => clearTimeout(timer);
   }, [character, loadedPk, characterPk, url]);
+
+  useEffect(() => {
+    if (saveStatus !== "saved") return;
+    const timer = setTimeout(() => setSaveStatus(""), 3000);
+    return () => clearTimeout(timer);
+  }, [saveStatus]);
 
   const setField = (field, value) =>
     setCharacter((prev) => ({ ...prev, [field]: value }));
@@ -255,5 +271,6 @@ export function useCharacter(characterPk) {
     addSpell,
     changeSpell,
     removeSpell,
+    saveStatus,
   };
 }

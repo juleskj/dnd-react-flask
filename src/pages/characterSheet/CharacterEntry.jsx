@@ -18,6 +18,7 @@ import YouDied from "../../components/character-sheet/YouDied";
 import Stabilized from "../../components/character-sheet/Stabilized";
 import EditButton from "../../components/EditButton";
 import Button from "../../components/Button";
+import SaveStatusComp from "../../components/SaveStatusComp";
 
 function Character() {
   const { characterPk } = useParams();
@@ -37,6 +38,7 @@ function Character() {
     addSpell,
     changeSpell,
     removeSpell,
+    saveStatus,
   } = useCharacter(characterPk);
 
   console.log("Character data:", characterPk);
@@ -93,6 +95,11 @@ function Character() {
         side="right"
         onDelete={handleOpen}
       ></EditButton>
+      <SaveStatusComp
+        saveStatus={saveStatus}
+        saveText="Character has been saved"
+      ></SaveStatusComp>
+
       {isOpen && (
         <div
           className="text-center grid place-content-center gap-2 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2
