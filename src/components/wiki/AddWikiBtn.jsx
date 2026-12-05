@@ -1,19 +1,8 @@
 import { useState, useRef, useEffect } from "react";
 
 import AddButton from "../AddButton";
-import { Link } from "react-router";
 
-function AddWikiBtn({
-  btnText,
-  icon = "add",
-  color = "teal",
-  onAdd,
-}: {
-  btnText: string;
-  icon?: "add" | "copy" | "downArror";
-  color?: "purple" | "teal";
-  onAdd: (title: string) => void;
-}) {
+function AddWikiBtn({ btnText, icon = "add", color = "teal", onAdd, api }) {
   const colors = {
     purple: "border-accent-300",
     teal: "border-main-300",
@@ -28,12 +17,12 @@ function AddWikiBtn({
   // opens small menu that has an input
 
   const [isOpen, setIsOpen] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
+  const menuRef = useRef(null);
 
   // close menu when clicking outside
   useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+    function handleClickOutside(event) {
+      if (menuRef.current && !menuRef.current.contains(event.target)) {
         setIsOpen(false);
       }
     }
@@ -49,8 +38,23 @@ function AddWikiBtn({
 
   const [title, setTitle] = useState("");
 
-  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(e) {
     e.preventDefault();
+    const form = e.target;
+    const formData = new FormData(form);
+
+    const formValues = {};
+    formData.forEach((value, key) => {
+      formValues[key] = value;
+    });
+
+    const response = await fetch(`/api/${api}`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(formValues),
+    });
 
     const trimmedTitle = title.trim();
     if (!trimmedTitle) return;
@@ -62,29 +66,12 @@ function AddWikiBtn({
 
   return (
     <div ref={menuRef}>
-      <AddButton
-        icon={icon}
-        color={color}
-        btnText={btnText}
-        onClick={() => setIsOpen(true)}
-        aria-label="Open menu"
-        aria-expanded={isOpen}
-      ></AddButton>
+      <AddButton icon={icon} color={color} btnText={btnText} onClick={() => setIsOpen(true)} aria-label="Open menu" aria-expanded={isOpen}></AddButton>
 
       {isOpen && (
         <div className="mt-2 flex flex-row items-start gap-4 mr-2 z-50  w-full md:max-w-full lg:max-w-85 rounded-lg border-2 border-main-300 bg-light-100 p-3 shadow-lg">
-          <button
-            className=" cursor-pointer"
-            type="button"
-            onClick={() => setIsOpen(false)}
-            aria-label="Close menu"
-          >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              viewBox="0 0 640 640"
-              className="w-5 h-5 text-dark-100"
-              aria-hidden="true"
-            >
+          <button className=" cursor-pointer" type="button" onClick={() => setIsOpen(false)} aria-label="Close menu">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" className="w-5 h-5 text-dark-100" aria-hidden="true">
               <path
                 fill="currentColor"
                 d="M183.1 137.4C170.6 124.9 150.3 124.9 137.8 137.4C125.3 149.9 125.3 170.2 137.8 182.7L275.2 320L137.9 457.4C125.4 469.9 125.4 490.2 137.9 502.7C150.4 515.2 170.7 515.2 183.2 502.7L320.5 365.3L457.9 502.6C470.4 515.1 490.7 515.1 503.2 502.6C515.7 490.1 515.7 469.8 503.2 457.3L365.8 320L503.1 182.6C515.6 170.1 515.6 149.8 503.1 137.3C490.6 124.8 470.3 124.8 457.8 137.3L320.5 274.7L183.1 137.4z"
@@ -95,19 +82,10 @@ function AddWikiBtn({
           <form className="flex" onSubmit={handleSubmit}>
             <div>
               <label htmlFor="wiki-title">Give your work a title</label>
-              <input
-                className="border-2 border-main-300 rounded-full py-1 px-2"
-                id="wiki-title"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                required
-              />
+              <input className="border-2 border-main-300 rounded-full py-1 px-2" id="wiki-title" name="title" value={title} onChange={(e) => setTitle(e.target.value)} required />
             </div>
 
-            <button
-              className="text-light-100 bg-main-300  p-2 rounded-[10px] w-fit cursor-pointer"
-              type="submit"
-            >
+            <button className="text-light-100 bg-main-300  p-2 rounded-[10px] w-fit cursor-pointer" type="submit">
               Submit
             </button>
           </form>

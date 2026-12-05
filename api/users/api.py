@@ -1,0 +1,237 @@
+from flask import Blueprint, render_template, session, request
+from icecream import ic
+import uuid
+import dnd
+from werkzeug.security import generate_password_hash
+from werkzeug.security import check_password_hash
+import time
+
+users = Blueprint("users", __name__)
+
+
+@users.route("/create-user", methods=["POST"])
+def create_user():
+    try:
+        user_email = dnd.validate_user_email()
+        user_password = dnd.validate_user_password_confirm()
+        user_username = dnd.validate_user_username()
+        user_pk = uuid.uuid4().hex
+        user_verification_key = uuid.uuid4().hex
+        user_activated_at = 0
+        user_hashed_password = generate_password_hash(user_password)
+
+        q = "INSERT INTO users VALUES (%s, %s, %s, %s, %s, %s, 0, 0 )"
+        db, cursor = dnd.db()
+        db.start_transaction()
+        cursor.execute(
+            q,
+            (
+                user_pk,
+                user_username,
+                user_email,
+                user_hashed_password,
+                user_activated_at,
+                user_verification_key,
+            ),
+        )
+        q = "INSERT INTO user_roles VALUES (%s, 1)"
+        cursor.execute(q, (user_pk,))
+        db.commit()
+        email_verify_account = render_template(
+            "emails/verify_account.html",
+            user_verification_key=user_verification_key,
+        )
+        dnd.send_email(user_email, "Verify your account", email_verify_account)
+        return {"message": "User signed up successfully"}, 201
+
+    except Exception as ex:
+        if "db" in locals():
+            db.rollback()
+        # Duplicate email
+        if "Duplicate entry" in str(ex) and user_email in str(ex):
+            return {"error": "Email already registered"}, 400
+
+        # Duplicate username
+        elif "Duplicate entry" in str(ex) and user_username in str(ex):
+            return {"error": "Username already registered"}, 400
+
+        # User errors (optional)
+        elif len(ex.args) > 1 and ex.args[1] == 400:
+            return {"error": ex.args[0]}, 400
+
+            # Any other error → system under maintenance
+        else:
+            return {"error": "System under maintenance"}, 500
+    finally:
+        if "cursor" in locals():
+            cursor.close()
+        if "db" in locals():
+            db.close()
+
+
+@users.route("/login", methods=["POST"])
+@dnd.no_cache
+def login():
+    try:
+        user_email = dnd.validate_user_email()
+        user_password = dnd.validate_user_password()
+
+        q = "SELECT * FROM users JOIN user_roles ON users.user_pk = user_roles.user_fk WHERE user_email = %s"
+        db, cursor = dnd.db()
+        cursor.execute(q, (user_email,))
+        user = cursor.fetchone()
+        if not user:
+            raise Exception("user not found", 400)
+
+        if not check_password_hash(user["user_password"], user_password):
+            raise Exception("invalid credentials", 400)
+
+        if user["user_verification_key"] != "":
+            raise Exception("user not verified", 400)
+
+        session["user"] = {
+            "user_pk": user["user_pk"],
+            "user_username": user["user_username"],
+            "user_email": user["user_email"],
+            "user_role": user["role_fk"],
+        }
+
+        return {"message": "User logged in successfully"}, 201
+
+    except Exception as ex:
+        ic(ex)
+        if len(ex.args) > 1 and ex.args[1] == 400:
+            return {"error": ex.args[0]}, 400
+
+        return {"error": "Login failed"}, 500
+
+    finally:
+        if "cursor" in locals():
+            cursor.close()
+        if "db" in locals():
+            db.close()
+
+
+@users.route("/api/get-users")
+def get_users():
+
+    try:
+        db, cursor = dnd.db()
+        q = "SELECT * FROM users"
+        cursor.execute(q)
+
+        one_user = cursor.fetchall()
+
+        if one_user is None:
+            return {"error": "User not found"}, 404
+
+        return one_user
+
+    except Exception as ex:
+        ic(ex)
+        return {"error": "Could not fetch user"}, 500
+
+    finally:
+        if "db" in locals():
+            db.close()
+        if "cursor" in locals():
+            cursor.close()
+
+
+@users.route("/get-user", methods=["GET"])
+def get_user():
+    user = session.get("user")
+
+    if not user:
+        return {"error": "Not logged in"}, 401
+
+    return {"user": user}, 200
+
+
+@users.route("/verify-account/<verification_key>", methods=["GET"])
+def verify_account(verification_key):
+    try:
+        user_verified_at = int(time.time())
+
+        db, cursor = dnd.db()
+        q = "UPDATE users SET user_verification_key = '', user_activated_at = %s WHERE user_verification_key = %s"
+        cursor.execute(q, (user_verified_at, verification_key))
+        db.commit()
+
+        if cursor.rowcount != 1:
+            raise Exception("Invalid key", 400)
+
+        return {"message": "User verified"}, 201
+    except Exception as ex:
+        ic(ex)
+        if "db" in locals():
+            db.rollback()
+        # User errors
+        if len(ex.args) > 1 and ex.args[1] == 400:
+            return ex.args[0], 400
+
+        # System or developer error
+        return {"error": "Cannot verify user"}, 500
+    finally:
+        if "cursor" in locals():
+            cursor.close()
+        if "db" in locals():
+            db.close()
+
+
+@users.route("/send-password-link-email", methods=["POST"])
+def send_password_link():
+    try:
+        user_email = dnd.validate_user_email()
+        db, cursor = dnd.db()
+        q = "SELECT * from users WHERE user_email = %s"
+        cursor.execute(q, (user_email,))
+        user = cursor.fetchone()
+        if not user:
+            return "error: email not found", 400
+
+        user_pk = user["user_pk"]
+        email_reset_password = render_template(
+            "emails/reset_password.html",
+            user_pk=user_pk,
+        )
+        dnd.send_email(user_email, "Reset your password", email_reset_password)
+        return {"message": "Email sent successfully"}, 201
+    except Exception as ex:
+        if len(ex.args) > 1 and ex.args[1] == 400:
+            return {"error": ex.args[0]}, 400
+
+        return {"error": "Systems under maintenance"}, 500
+    finally:
+        if "db" in locals():
+            db.close()
+        if "cursor" in locals():
+            cursor.close()
+
+
+@users.route("/reset-password/<id>", methods=["POST"])
+def reset_password(id):
+    try:
+        user_pk = id
+        user_password = dnd.validate_user_password_confirm()
+        user_hashed_password = generate_password_hash(user_password)
+
+        db, cursor = dnd.db()
+        q = "UPDATE users SET user_password = %s WHERE user_pk = %s"
+        cursor.execute(q, (user_hashed_password, user_pk))
+
+        if cursor.rowcount != 1:
+            raise Exception("Invalid user", 400)
+        db.commit()
+
+        return {"message": "Password has been updated"}, 201
+    except Exception as ex:
+        if len(ex.args) > 1 and ex.args[1] == 400:
+            return {"error": ex.args[0]}, 400
+
+        return {"error": "System under maintenance"}, 500
+    finally:
+        if "db" in locals():
+            db.close()
+        if "cursor" in locals():
+            cursor.close()
