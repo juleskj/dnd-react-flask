@@ -35,12 +35,31 @@ def get_sessions():
             cursor.close()
 
 
+@sessions.route("/get-user-sessions", methods=["GET"])
+def get_user_sessions():
+    try:
+        user = session.get("user")
+        db, cursor = dnd.db()
+        q = "SELECT * FROM sessions JOIN sessions_in_campaign ON sessions.session_pk = sessions_in_campaign.session_fk JOIN campaigns ON sessions_in_campaign.campaign_fk = campaigns.campaign_pk JOIN users_in_campaign ON campaigns.campaign_pk = users_in_campaign.campaign_fk WHERE users_in_campaign.user_fk = %s ORDER BY session_date ASC"
+        cursor.execute(q, (user["user_pk"],))
+        sessions = cursor.fetchall()
+        return {"sessions": sessions}, 200
+    except Exception as ex:
+        ic(ex)
+        return {"error": "Could not fetch sessions"}, 500
+    finally:
+        if "db" in locals():
+            db.close()
+        if "cursor" in locals():
+            cursor.close()
+
+
 @sessions.route("/get-session", methods=["GET"])
 def get_session():
     try:
         session_pk = request.args.get("session_pk")
         db, cursor = dnd.db()
-        q = "SELECT * FROM sessions WHERE session_pk=%s ORDER BY session_date DESC"
+        q = "SELECT * FROM sessions WHERE session_pk=%s"
         cursor.execute(q, (session_pk,))
         session = cursor.fetchone()
         if not session:

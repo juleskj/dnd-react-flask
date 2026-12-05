@@ -124,10 +124,12 @@ function SessionEntry() {
           <GoToPageCard cardTitle="Sargeras" additionalText="NPC" color="teal" />
         </section>
       </section>
-      <section className="my-12">
-        <h3 className="font-heading text-3xl! mb-2">Previous sessions</h3>
-        <SessionsOverview isResponsive sessions={sessions} />
-      </section>
+      {campaign_pk && (
+        <section className="my-12">
+          <h3 className="font-heading text-3xl! mb-2">Previous sessions</h3>
+          <SessionsOverview isResponsive sessions={sessions} />
+        </section>
+      )}
     </MainLayout>
   );
 }
