@@ -94,12 +94,13 @@ def clean(value):
 @character.route('/api/character-sheet/<character_pk>', methods=['GET', 'POST'])
 def character_sheet(character_pk):
     user_pk = "8813d4956ab74e7bb2b8ff6d43c60f29"  # use the session later
-    db = cursor = None
+    
     if not v.validate_uuid4_without_dashes(character_pk):
         return {"error": "Invalid character_pk"}, 400
     
     try:
         db, cursor = dnd.db()
+        db.start_transaction()
         cursor.execute(
             """SELECT c.character_name, s.sheet FROM characters c
                LEFT JOIN character_sheets s ON s.character_fk = c.character_pk
@@ -136,11 +137,11 @@ def character_sheet(character_pk):
         return {"error": str(ex)}, 400
     except Exception as ex:
         ic(ex)
-        if db: db.rollback()
+        if "db" in locals(): db.rollback()
         return {"error": "Could not process request"}, 500
     finally:
-        if cursor: cursor.close()
-        if db: db.close()
+        if "cursor" in locals(): cursor.close()
+        if "db" in locals(): db.close()
 
 
 
@@ -155,6 +156,7 @@ def delete_char_sheet(character_pk):
     try:
 
         db, cursor = dnd.db()
+        db.start_transaction()
         q="DELETE FROM `characters` WHERE `character_pk`=%s AND `user_fk`=%s"
         cursor.execute(q,(character_pk,user_pk))
 
@@ -164,6 +166,8 @@ def delete_char_sheet(character_pk):
     
     except Exception as ex:
         ic(ex)
-        
+        if "db" in locals(): db.rollback()
         return {"error": "Could not process request"}, 500
-    
+    finally:
+        if "db" in locals(): db.close()
+        if "cursor" in locals(): cursor.close()

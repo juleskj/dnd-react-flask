@@ -197,11 +197,34 @@ function WikiEntry() {
 
   const data = isEditing ? draft : entry;
 
-  function onDelete() {
-    alert("entry deleted");
-    return (window.location.href = `/wiki/${slug}`);
-  }
+  async function onDelete() {
+    try {
+      const response = await fetch(
+        `/api/delete-entry/${encodeURIComponent(entry.entry_pk)}`,
+        {
+          method: "DELETE",
+          headers: {
+            "Content-Type": "application/json",
+          },
+        },
+      );
 
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        throw new Error(data.error || "Failed to delete entry");
+      }
+
+      return (window.location.href = `/wiki/${slug}`);
+    } catch (error) {
+      console.error(error);
+      setToast({
+        state: "error",
+        toastHeader: "Something went wrong",
+        toastMessage: "failed to delete entry",
+      });
+    }
+  }
   function handleOpen() {
     setIsOpen(true);
   }

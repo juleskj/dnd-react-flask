@@ -263,9 +263,10 @@ def edit_entry(entry_pk):
         return {"error": "Invalid data"}, 400
     blocks, details, context = lists
 
-    db = cursor = None
+    
     try:
         db, cursor = dnd.db()
+        db.start_transaction()
 
         cursor.execute("SELECT entry_pk FROM wiki_entries WHERE entry_pk = %s", (entry_pk,))
         if not cursor.fetchone():
@@ -333,19 +334,47 @@ def edit_entry(entry_pk):
 
     except Exception as ex:
         ic(ex)
-        if db: db.rollback()
+        if "db" in locals(): db.rollback()
         return {"error": "Could not save entry"}, 500
 
     finally:
-        if cursor: cursor.close()
-        if db: db.close()
+        if "cursor" in locals(): cursor.close()
+        if "db" in locals(): db.close()
 
 
 
 @wiki.delete('/api/delete-entry/<slug>')
 def delete_entry(slug):
     try:
+        if not v.validate_uuid4_without_dashes(slug):
+                return {"error": "Invalid character_pk"}, 400
+        
+        entry_pk = slug
+        
+        db,cursor = dnd.db()
+        db.start_transaction()
+
+        blockQ="SELECT `block_content`,`block_type` FROM `wiki_blocks` WHERE `entry_fk` = %s"
+        cursor.execute(blockQ,(entry_pk,))
+        blocks = cursor.fetchall()
+
+        ic(blocks)
+
+        for block in blocks:
+           
+            if block["block_type"] == "image":
+                wh.delete_block_image(block["block_content"])
+
+        q="DELETE FROM `wiki_entries` WHERE `entry_pk` = %s"
+        cursor.execute(q,(entry_pk,))
+
+        db.commit()
+
         return {"success": True}, 200
     except Exception as ex:
         ic(ex)
+        if "db" in locals(): db.rollback()
         return {"error": "Could not save entry"}, 500
+    finally:
+        if "db" in locals(): db.close()
+        if "cursor" in locals(): cursor.close()
