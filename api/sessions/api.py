@@ -238,6 +238,7 @@ def create_player_note(session_pk):
         player_note_pk = uuid.uuid4().hex
         player_note_text = dnd.validate_player_note()
         db, cursor = dnd.db()
+        db.start_transaction()
 
         campaign_pk = dnd.get_session_campaign(cursor, session_pk)
 
@@ -247,7 +248,6 @@ def create_player_note(session_pk):
         if not dnd.validate_campaign_member(cursor, campaign_pk, user["user_pk"]):
             return {"error": "You are not a campaign member"}, 403
 
-        db.start_transaction()
         q = "INSERT INTO player_notes VALUES(%s, %s, %s)"
         cursor.execute(
             q,
