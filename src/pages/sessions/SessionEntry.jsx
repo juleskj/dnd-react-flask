@@ -173,13 +173,13 @@ function SessionEntry() {
         </section>
         {session.session_dm_notes && (
           <div>
-            <p>DM notes (private): </p>
+            <p className="text-lg! font-semibold">DM notes (private): </p>
             <p> {session.session_dm_notes}</p>
           </div>
         )}
         {playerNote ? (
           <div>
-            <p>Player notes: </p>
+            <p className="text-lg! font-semibold">Player notes: </p>
             <p>{playerNote.player_note_text}</p>
           </div>
         ) : !isOpen ? (
@@ -210,7 +210,7 @@ function SessionEntry() {
           <GoToPageCard cardTitle="Sargeras" additionalText="NPC" color="teal" />
         </section>
         <section>
-          <p>Participants:</p>
+          <p className="text-lg! font-semibold">Participants:</p>
           {participants.length > 0 && participants.map((participant) => <p key={participant.user_username}>{participant.user_username}</p>)}
         </section>
       </section>
