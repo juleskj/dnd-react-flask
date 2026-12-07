@@ -378,3 +378,113 @@ def delete_entry(slug):
     finally:
         if "db" in locals(): db.close()
         if "cursor" in locals(): cursor.close()
+
+
+
+
+
+@wiki.route("/api/edit-wiki-world/<slug>", methods=["Patch"])
+def edit_wiki_world(slug):
+    try:
+        data = request.get_json(silent=True) or {}
+        edited_categories = data.get("editedCategories")
+        new_title = v.validate_text(data.get("newTitle", "")).replace("-", " ")
+
+        if not isinstance(edited_categories, list):
+            return {"error": "Invalid categories"}, 400
+
+        if not new_title:
+            return {"error": "Title cannot be empty"}, 400
+        
+        wiki_name = slug.replace("-", " ")
+
+        db,cursor = dnd.db()
+
+        q="""
+            SELECT wiki_pk
+            FROM wikipedia
+            WHERE wiki_name = %s
+            FOR UPDATE
+        """
+        cursor.execute(q, (wiki_name,))
+
+        wiki = cursor.fetchone()
+
+        if not wiki:
+            db.rollback()
+            return {"error": "Wiki not found"}, 404
+
+        wiki_pk = wiki["wiki_pk"]
+
+        q="""
+            SELECT category_pk
+            FROM wiki_categories
+            WHERE wiki_fk = %s
+        """
+        cursor.execute(q, (wiki_pk,))
+
+        existing_categories = {
+            str(row["category_pk"])
+            for row in cursor.fetchall()
+        }
+
+        submitted_ids = {
+            str(category["id"])
+            for category in edited_categories
+            if category.get("id")
+        }
+
+        categories_to_delete = existing_categories - submitted_ids
+
+        ic(categories_to_delete)
+
+        for category_id in categories_to_delete:
+            q="""
+                DELETE FROM wiki_categories
+                WHERE category_pk = %s
+                AND wiki_fk = %s
+            """
+            cursor.execute(q, (category_id, wiki_pk))
+
+        ic(edited_categories)
+        for category in edited_categories:
+
+            category_id = str(category.get("id", ""))
+            category_name = v.validate_text(category.get("name", ""))
+            ic(category_name)
+
+            if not category_id or not category_name:
+                raise ValueError("Invalid category data")
+
+            # Only update categories that actually belong to this wiki
+            if category_id in existing_categories:
+
+                q="""
+                    UPDATE `wiki_categories` SET `category_name`= %s
+                    WHERE `category_pk` = %s AND `wiki_fk`= %s 
+                """
+                cursor.execute(q,(category_name, category_id, wiki_pk))
+
+        q="""
+            UPDATE wikipedia
+            SET wiki_name = %s
+            WHERE wiki_pk = %s
+        """
+        cursor.execute(q, (new_title, wiki_pk))
+
+        db.commit()
+
+        return {  
+            "success": True,
+            "slug": slug,
+            "newTitle": new_title,
+            "editedCategories": edited_categories
+        }, 200
+    except Exception as ex:
+        ic(ex)
+        if "db" in locals(): db.rollback()
+        
+        return {"error": "Could not save entry"}, 500
+    finally:
+        if "db" in locals(): db.close()
+        if "cursor" in locals(): cursor.close()

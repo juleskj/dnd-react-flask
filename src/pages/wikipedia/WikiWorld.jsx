@@ -52,8 +52,10 @@ function WikiWorld() {
 
     if (hasDeletedCategories) {
       setIsOpen(true);
+      return;
     } else {
       saveEditAndDeletion();
+      return;
     }
   }
 
@@ -64,6 +66,7 @@ function WikiWorld() {
         category.id === categoryId ? { ...category, [field]: value } : category,
       ),
     );
+    console.log(draftCategories);
   }
 
   // set the category on soft delete in the draft
@@ -76,7 +79,34 @@ function WikiWorld() {
     const categoriesToSave = draftCategories.filter(
       (category) => !category.deleted,
     );
+    console.log("edited:" + categoriesToSave);
     try {
+      setIsOpen(false);
+
+      const title = draftTitle;
+
+      const response = await fetch(
+        `/api/edit-wiki-world/${encodeURIComponent(worldSlug)}`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            editedCategories: categoriesToSave,
+            newTitle: title,
+          }),
+        },
+      );
+
+      if (!response.ok) {
+        throw new Error("faild to save categories");
+      }
+
+      const data = await response.json();
+
+      console.log(data);
+
       // Only update original state after successful response
       setWikiCategories(categoriesToSave);
       setDraftCategories([]);
@@ -112,9 +142,7 @@ function WikiWorld() {
       });
 
     return () => controller.abort();
-  }, [worldSlug]);
-
-  console.log(wikiCategories);
+  }, []);
 
   if (loading) return null;
   if (error) return <p>{error}</p>;
