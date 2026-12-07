@@ -41,21 +41,16 @@ function App() {
       <Route path="/login" element={<Login />} />
       <Route path="/signup" element={<Signup />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
-      <Route path="/new-password" element={<NewPassword />} />
-      <Route path="/verify-account" element={<Verification />} />
+      <Route path="/new-password/:slug" element={<NewPassword />} />
+      <Route path="/verify-account/:slug" element={<Verification />} />
 
       {/* campaign pages */}
       <Route path="/campaigns" element={<Campaigns />} />
       <Route path="/campaigns/:slug" element={<SingleCampaign />} />
       <Route path="/campaigns/:slug/sessions" element={<SessionsView />} />
-      <Route
-        path="/campaigns/:slug/sessions/new-session"
-        element={<NewSession />}
-      />
-      <Route
-        path="/campaigns/:campaignSlug/sessions/:sessionSlug"
-        element={<SessionEntry />}
-      />
+      <Route path="/campaigns/:slug/sessions/new-session" element={<NewSession />} />
+      <Route path="/campaigns/:slug/sessions/edit-session" element={<NewSession />} />
+      <Route path="/campaigns/:campaignSlug/sessions/:sessionSlug" element={<SessionEntry />} />
       <Route path="/calendar" element={<Calendar />} />
       <Route path="/character" element={<Character />} />
 
