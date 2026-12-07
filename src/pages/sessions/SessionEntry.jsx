@@ -136,7 +136,7 @@ function SessionEntry() {
   return (
     <MainLayout headerTitle={session.session_name} color="purple">
       <Breadcrumb />
-      <div className="flex justify-between gap-2">
+      <div className="flex justify-between gap-2 mb-4">
         <div className="w-40 sm:w-60">
           <AddButton btnText="Copy link invite" icon="copy" onClick={copyLink} />
         </div>
