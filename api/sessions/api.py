@@ -10,8 +10,22 @@ sessions = Blueprint("sessions", __name__)
 @sessions.route("/get-sessions", methods=["GET"])
 def get_sessions():
     try:
+        user = dnd.validate_user()
+
+        if not user:
+            return {"error": "You must be logged in"}, 401
+
         limit = request.args.get("limit", type=int)
+        campaign_pk = request.args.get("campaign_pk")
+
+        if not campaign_pk:
+            return {"error": "Campaign ID is required"}, 400
+
         db, cursor = dnd.db()
+
+        if not dnd.validate_campaign_member(cursor, campaign_pk, user["user_pk"]):
+            return {"error": "You are not a campaign member"}, 403
+
         q = "SELECT * FROM sessions JOIN sessions_in_campaign ON sessions.session_pk = sessions_in_campaign.session_fk WHERE sessions_in_campaign.campaign_fk=%s ORDER BY session_date ASC"
         params = [request.args.get("campaign_pk")]
 
@@ -38,7 +52,11 @@ def get_sessions():
 @sessions.route("/get-user-sessions", methods=["GET"])
 def get_user_sessions():
     try:
-        user = session.get("user")
+        user = dnd.validate_user()
+
+        if not user:
+            return {"error": "You must be logged in"}, 401
+
         db, cursor = dnd.db()
         q = "SELECT * FROM sessions JOIN sessions_in_campaign ON sessions.session_pk = sessions_in_campaign.session_fk JOIN campaigns ON sessions_in_campaign.campaign_fk = campaigns.campaign_pk JOIN users_in_campaign ON campaigns.campaign_pk = users_in_campaign.campaign_fk WHERE users_in_campaign.user_fk = %s ORDER BY session_date ASC"
         cursor.execute(q, (user["user_pk"],))
@@ -57,8 +75,11 @@ def get_user_sessions():
 @sessions.route("/get-session/<session_pk>", methods=["GET"])
 def get_session(session_pk):
     try:
-        session_pk = session_pk
-        user = session.get("user")
+        user = dnd.validate_user()
+
+        if not user:
+            return {"error": "You must be logged in"}, 401
+
         db, cursor = dnd.db()
         q = "SELECT * FROM sessions WHERE session_pk = %s"
         cursor.execute(q, (session_pk,))
@@ -66,6 +87,13 @@ def get_session(session_pk):
 
         if not dnd_session:
             return {"error": "Session not found"}, 404
+
+        campaign_pk = dnd.get_session_campaign(cursor, session_pk)
+
+        if not campaign_pk:
+            return {"error": "Session not found"}, 404
+        if not dnd.validate_campaign_member(cursor, campaign_pk, user["user_pk"]):
+            return {"error": "You are not a campaign member"}, 403
 
         q = "SELECT EXISTS ( SELECT * FROM participants_in_session WHERE session_fk = %s AND user_fk = %s ) AS is_user_participating_in_session"
         cursor.execute(q, (session_pk, user["user_pk"]))
@@ -101,7 +129,14 @@ def get_session(session_pk):
 @sessions.route("/create-session/<campaign_pk>", methods=["POST"])
 def create_session(campaign_pk):
     try:
-        campaign_pk = campaign_pk
+        user = dnd.validate_user()
+
+        if not user:
+            return {"error": "You must be logged in"}, 401
+
+        if not dnd.validate_dm(user):
+            return {"error": "You are not authorized"}, 403
+
         session_pk = uuid.uuid4().hex
         data = request.get_json()
         date = data.get("date")
@@ -110,6 +145,10 @@ def create_session(campaign_pk):
         session_description = dnd.validate_description()
         session_dm_notes = dnd.validate_dm_notes() or None
         db, cursor = dnd.db()
+
+        if not dnd.validate_campaign_member(cursor, campaign_pk, user["user_pk"]):
+            return {"error": "You are not a campaign member"}, 403
+
         db.start_transaction()
         q = "INSERT INTO sessions VALUES (%s, %s, %s, %s, %s)"
         cursor.execute(
@@ -142,13 +181,28 @@ def create_session(campaign_pk):
 @sessions.route("/update-session/<session_pk>", methods=["POST"])
 def update_session(session_pk):
     try:
-        session_pk = session_pk
+        user = dnd.validate_user()
+
+        if not user:
+            return {"error": "You must be logged in"}, 401
+
+        if not dnd.validate_dm(user):
+            return {"error": "You are not authorized"}, 403
+
         data = request.get_json()
         session_date = datetime.strptime(data.get("date"), "%Y-%m-%dT%H:%M")
         session_name = dnd.validate_title()
         session_description = dnd.validate_description()
         session_dm_notes = dnd.validate_dm_notes() or None
         db, cursor = dnd.db()
+        campaign_pk = dnd.get_session_campaign(cursor, session_pk)
+
+        if not campaign_pk:
+            return {"error": "Session not found"}, 404
+
+        if not dnd.validate_campaign_member(cursor, campaign_pk, user["user_pk"]):
+            return {"error": "You are not a campaign member"}, 403
+
         q = "UPDATE sessions SET session_date = %s, session_name = %s, session_description = %s, session_dm_notes = %s WHERE session_pk = %s"
         cursor.execute(
             q,
@@ -174,13 +228,25 @@ def update_session(session_pk):
 
 
 @sessions.route("/create-player-note/<session_pk>", methods=["POST"])
-def update_session_player_note(session_pk):
+def create_player_note(session_pk):
     try:
-        session_pk = session_pk
-        user = session.get("user")
+        user = dnd.validate_user()
+
+        if not user:
+            return {"error": "You must be logged in"}, 401
+
         player_note_pk = uuid.uuid4().hex
         player_note_text = dnd.validate_player_note()
         db, cursor = dnd.db()
+
+        campaign_pk = dnd.get_session_campaign(cursor, session_pk)
+
+        if not campaign_pk:
+            return {"error": "Session not found"}, 404
+
+        if not dnd.validate_campaign_member(cursor, campaign_pk, user["user_pk"]):
+            return {"error": "You are not a campaign member"}, 403
+
         db.start_transaction()
         q = "INSERT INTO player_notes VALUES(%s, %s, %s)"
         cursor.execute(
@@ -212,8 +278,24 @@ def update_session_player_note(session_pk):
 @sessions.route("/delete-session/<session_pk>", methods=["DELETE"])
 def delete_session(session_pk):
     try:
-        session_pk = session_pk
+        user = dnd.validate_user()
+
+        if not user:
+            return {"error": "You must be logged in"}, 401
+
+        if not dnd.validate_dm(user):
+            return {"error": "You are not authorized"}, 403
+
         db, cursor = dnd.db()
+
+        campaign_pk = dnd.get_session_campaign(cursor, session_pk)
+
+        if not campaign_pk:
+            return {"error": "Session not found"}, 404
+
+        if not dnd.validate_campaign_member(cursor, campaign_pk, user["user_pk"]):
+            return {"error": "You are not a campaign member"}, 403
+
         q = "DELETE FROM sessions WHERE session_pk = %s"
         cursor.execute(q, (session_pk,))
         db.commit()
@@ -232,9 +314,26 @@ def delete_session(session_pk):
 @sessions.route("/join-session/<session_pk>", methods=["POST"])
 def join_session(session_pk):
     try:
-        user = session.get("user")
-        session_pk = session_pk
+        user = dnd.validate_user()
+
+        if not user:
+            return {"error": "You must be logged in"}, 401
+
         db, cursor = dnd.db()
+        campaign_pk = dnd.get_session_campaign(cursor, session_pk)
+
+        if not campaign_pk:
+            return {"error": "Session not found"}, 404
+
+        if not dnd.validate_campaign_member(cursor, campaign_pk, user["user_pk"]):
+            return {"error": "You are not a campaign member"}, 403
+
+        q = "SELECT EXISTS ( SELECT 1 FROM participants_in_session WHERE session_fk = %s AND user_fk = %s ) AS is_participating"
+        cursor.execute(q, (session_pk, user["user_pk"]))
+
+        if cursor.fetchone()["is_participating"]:
+            return {"error": "Already participating"}, 409
+
         q = "INSERT INTO participants_in_session VALUES(%s, %s)"
         cursor.execute(
             q,
@@ -244,6 +343,10 @@ def join_session(session_pk):
         return {"message": "User joined session successfully"}, 201
     except Exception as ex:
         ic(ex)
+
+        if "db" in locals():
+            db.rollback()
+
         return {"error": "Could not join session"}, 500
     finally:
         if "db" in locals():

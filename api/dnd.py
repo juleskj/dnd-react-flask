@@ -1,4 +1,4 @@
-from flask import request, make_response
+from flask import request, make_response, session
 import re
 import mysql.connector
 from functools import wraps
@@ -41,6 +41,43 @@ def no_cache(view):
         return response
 
     return no_cache_view
+
+
+##############################
+
+
+def validate_user():
+    user = session.get("user")
+
+    if not user:
+        return None
+
+    return user
+
+
+##############################
+
+
+def validate_dm(user):
+    return user.get("user_role") == 3
+
+
+##############################
+
+
+def validate_admin(user):
+    return user.get("user_role") == 2
+
+
+##############################
+
+
+def validate_campaign_member(cursor, campaign_pk, user_pk):
+    q = "SELECT EXISTS ( SELECT 1 FROM users_in_campaign WHERE campaign_fk = %s AND user_fk = %s ) AS is_member"
+    cursor.execute(q, (campaign_pk, user_pk))
+    result = cursor.fetchone()
+
+    return bool(result["is_member"])
 
 
 ##############################
@@ -183,3 +220,14 @@ def validate_player_note():
     if len(dm_notes) > NOTES_MAX:
         raise Exception(error, 400)
     return dm_notes
+
+
+def get_session_campaign(cursor, session_pk):
+    q = "SELECT campaign_fk FROM sessions_in_campaign WHERE session_fk = %s"
+    cursor.execute(q, (session_pk,))
+    result = cursor.fetchone()
+
+    if not result:
+        return None
+
+    return result["campaign_fk"]

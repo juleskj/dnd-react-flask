@@ -282,9 +282,22 @@ def reset_password(id):
 @users.route("/block-user/<user_pk>", methods=["POST"])
 def block_users(user_pk):
     try:
-        user_pk = user_pk
+        user = dnd.validate_user()
+
+        if not user:
+            return {"error": "You must be logged in"}, 401
+
+        if not dnd.validate_admin(user):
+            return {"error": "You are not authorized"}, 403
+
         user_blocked_at = int(time.time())
         db, cursor = dnd.db()
+        q = "SELECT user_pk FROM users WHERE user_pk = %s"
+        cursor.execute(q, (user_pk,))
+
+        if not cursor.fetchone():
+            return {"error": "User not found"}, 404
+
         q = "UPDATE users SET user_blocked_at = %s WHERE user_pk = %s"
         cursor.execute(
             q,
@@ -307,8 +320,21 @@ def block_users(user_pk):
 @users.route("/unblock-user/<user_pk>", methods=["POST"])
 def unblock_users(user_pk):
     try:
-        user_pk = user_pk
+        user = dnd.validate_user()
+
+        if not user:
+            return {"error": "You must be logged in"}, 401
+
+        if not dnd.validate_admin(user):
+            return {"error": "You are not authorized"}, 403
+
         db, cursor = dnd.db()
+        q = "SELECT user_pk FROM users WHERE user_pk = %s"
+        cursor.execute(q, (user_pk,))
+
+        if not cursor.fetchone():
+            return {"error": "User not found"}, 404
+
         q = "UPDATE users SET user_blocked_at = %s WHERE user_pk = %s"
         cursor.execute(
             q,
@@ -331,18 +357,40 @@ def unblock_users(user_pk):
 @users.route("/update-user-role/<user_pk>/<role_pk>", methods=["POST"])
 def update_user_role(user_pk, role_pk):
     try:
-        user_pk = user_pk
-        user_role = role_pk
+        user = dnd.validate_user()
+
+        if not user:
+            return {"error": "You must be logged in"}, 401
+
+        if not dnd.validate_admin(user):
+            return {"error": "You are not authorized"}, 403
+
         db, cursor = dnd.db()
+
+        q = "SELECT user_pk FROM users WHERE user_pk = %s"
+        cursor.execute(q, (user_pk,))
+
+        if not cursor.fetchone():
+            return {"error": "User not found"}, 404
+
+        q = "SELECT role_pk FROM roles WHERE role_pk = %s"
+        cursor.execute(q, (role_pk,))
+
+        if not cursor.fetchone():
+            return {"error": "Role not found"}, 404
+
         q = "UPDATE user_roles SET role_fk = %s WHERE user_fk = %s"
         cursor.execute(
             q,
-            (user_role, user_pk),
+            (role_pk, user_pk),
         )
         db.commit()
         return {"message": "User has been unblocked"}, 201
     except Exception as ex:
         ic(ex)
+        if "db" in locals():
+            db.rollback()
+        return {"error": "Could not update user role"}, 500
     finally:
         if "db" in locals():
             db.close()
