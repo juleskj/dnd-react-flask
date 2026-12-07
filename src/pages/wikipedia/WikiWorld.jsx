@@ -1,6 +1,6 @@
 import MainLayout from "../../layouts/MainLayout";
 
-import { useParams } from "react-router";
+import { useParams, useNavigate } from "react-router";
 import { useEffect, useState } from "react";
 
 import WikiCategory from "../../components/wiki/WikiCategory";
@@ -15,6 +15,7 @@ import ConfirmDelete from "../../components/ConfirmDelete";
 
 function WikiWorld() {
   const { slug } = useParams();
+  const navigate = useNavigate();
   const worldSlug = slug ?? "";
 
   const [wikiCategories, setWikiCategories] = useState([]);
@@ -106,6 +107,10 @@ function WikiWorld() {
       const data = await response.json();
 
       console.log(data);
+
+      if (data.newTitle !== fromSlug(worldSlug)) {
+        navigate(`/wiki/${toSlug(data.newTitle)}`, { replace: true });
+      }
 
       // Only update original state after successful response
       setWikiCategories(categoriesToSave);

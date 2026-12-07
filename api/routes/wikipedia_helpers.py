@@ -3,7 +3,7 @@ from icecream import ic
 
 import dnd
 import os, base64, uuid, json, re
-
+from routes import validate as v
 
 
 
@@ -72,4 +72,77 @@ def delete_block_image(filename):
         print(f"Could not delete {path}: {ex}")
 
 
+
+############################### 
+###############################
+def get_wiki_pk(cursor, wiki_name):
+    q = """
+        SELECT wiki_pk
+        FROM wikipedia
+        WHERE wiki_name = %s
+        FOR UPDATE
+    """
+    cursor.execute(q, (wiki_name,))
+
+    wiki = cursor.fetchone()
+
+    return wiki["wiki_pk"] if wiki else None
+
+
+############################### 
+###############################
+def get_existing_categories(cursor, wiki_pk):
+    q = """
+        SELECT category_pk
+        FROM wiki_categories
+        WHERE wiki_fk = %s
+    """
+    cursor.execute(q, (wiki_pk,))
+
+    return {
+        str(row["category_pk"])
+        for row in cursor.fetchall()
+    }
+
+
+def delete_categories(cursor, wiki_pk, categories_to_delete):
+    q = """
+        DELETE FROM wiki_categories
+        WHERE category_pk = %s
+        AND wiki_fk = %s
+    """
+
+    for category_id in categories_to_delete:
+        cursor.execute(q, (category_id, wiki_pk))
+
+
+def update_categories(cursor, wiki_pk, edited_categories, existing_categories):
+    q = """
+        UPDATE wiki_categories
+        SET category_name = %s
+        WHERE category_pk = %s
+        AND wiki_fk = %s
+    """
+
+    for category in edited_categories:
+        category_id = str(category.get("id", ""))
+        category_name = v.validate_text(category.get("name", ""))
+
+        if not category_id or not category_name:
+            raise ValueError("Invalid category data")
+
+        if category_id in existing_categories:
+            cursor.execute(q, (category_name, category_id, wiki_pk))
+
+
+############################### 
+###############################
+def update_wiki_title(cursor, wiki_pk, new_title):
+    q = """
+        UPDATE wikipedia
+        SET wiki_name = %s
+        WHERE wiki_pk = %s
+    """
+
+    cursor.execute(q, (new_title, wiki_pk))
 

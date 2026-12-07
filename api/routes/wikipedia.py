@@ -386,7 +386,9 @@ def delete_entry(slug):
 @wiki.route("/api/edit-wiki-world/<slug>", methods=["Patch"])
 def edit_wiki_world(slug):
     try:
+          
         data = request.get_json(silent=True) or {}
+
         edited_categories = data.get("editedCategories")
         new_title = v.validate_text(data.get("newTitle", "")).replace("-", " ")
 
@@ -395,90 +397,56 @@ def edit_wiki_world(slug):
 
         if not new_title:
             return {"error": "Title cannot be empty"}, 400
-        
+
         wiki_name = slug.replace("-", " ")
 
-        db,cursor = dnd.db()
+        db, cursor = dnd.db()
+        db.start_transaction()
 
-        q="""
-            SELECT wiki_pk
-            FROM wikipedia
-            WHERE wiki_name = %s
-            FOR UPDATE
-        """
-        cursor.execute(q, (wiki_name,))
+        # find if wiki
+        wiki_pk = wh.get_wiki_pk(cursor, wiki_name)
 
-        wiki = cursor.fetchone()
-
-        if not wiki:
+        if not wiki_pk:
             db.rollback()
             return {"error": "Wiki not found"}, 404
 
-        wiki_pk = wiki["wiki_pk"]
+        # get existing categories
+        existing_categories = wh.get_existing_categories(cursor, wiki_pk)
 
-        q="""
-            SELECT category_pk
-            FROM wiki_categories
-            WHERE wiki_fk = %s
-        """
-        cursor.execute(q, (wiki_pk,))
-
-        existing_categories = {
-            str(row["category_pk"])
-            for row in cursor.fetchall()
-        }
-
+        # get submitted IDs
         submitted_ids = {
             str(category["id"])
             for category in edited_categories
             if category.get("id")
         }
 
+        # Validate IDs
+        if not submitted_ids.issubset(existing_categories):
+            raise ValueError("Invalid category IDs")
+
+        # delete removed if there is some categories
         categories_to_delete = existing_categories - submitted_ids
 
-        ic(categories_to_delete)
+        wh.delete_categories(cursor, wiki_pk, categories_to_delete)
 
-        for category_id in categories_to_delete:
-            q="""
-                DELETE FROM wiki_categories
-                WHERE category_pk = %s
-                AND wiki_fk = %s
-            """
-            cursor.execute(q, (category_id, wiki_pk))
+        # update remaining categories
+        wh.update_categories(
+            cursor,
+            wiki_pk,
+            edited_categories,
+            existing_categories
+        )
 
-        ic(edited_categories)
-        for category in edited_categories:
-
-            category_id = str(category.get("id", ""))
-            category_name = v.validate_text(category.get("name", ""))
-            ic(category_name)
-
-            if not category_id or not category_name:
-                raise ValueError("Invalid category data")
-
-            # Only update categories that actually belong to this wiki
-            if category_id in existing_categories:
-
-                q="""
-                    UPDATE `wiki_categories` SET `category_name`= %s
-                    WHERE `category_pk` = %s AND `wiki_fk`= %s 
-                """
-                cursor.execute(q,(category_name, category_id, wiki_pk))
-
-        q="""
-            UPDATE wikipedia
-            SET wiki_name = %s
-            WHERE wiki_pk = %s
-        """
-        cursor.execute(q, (new_title, wiki_pk))
+        # update wiki title
+        wh.update_wiki_title(cursor, wiki_pk, new_title)
 
         db.commit()
 
-        return {  
+        return {
             "success": True,
             "slug": slug,
             "newTitle": new_title,
-            "editedCategories": edited_categories
+
         }, 200
     except Exception as ex:
         ic(ex)
