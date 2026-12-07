@@ -13,7 +13,6 @@ def get_sessions():
         limit = request.args.get("limit", type=int)
         db, cursor = dnd.db()
         q = "SELECT * FROM sessions JOIN sessions_in_campaign ON sessions.session_pk = sessions_in_campaign.session_fk WHERE sessions_in_campaign.campaign_fk=%s ORDER BY session_date ASC"
-
         params = [request.args.get("campaign_pk")]
 
         if limit is not None:
@@ -24,6 +23,7 @@ def get_sessions():
             params.append(limit)
         cursor.execute(q, tuple(params))
         sessions = cursor.fetchall()
+
         return {"sessions": sessions}, 200
     except Exception as ex:
         ic(ex)
@@ -54,18 +54,40 @@ def get_user_sessions():
             cursor.close()
 
 
-@sessions.route("/get-session", methods=["GET"])
-def get_session():
+@sessions.route("/get-session/<session_pk>", methods=["GET"])
+def get_session(session_pk):
     try:
-        session_pk = request.args.get("session_pk")
+        session_pk = session_pk
+        user = session.get("user")
         db, cursor = dnd.db()
-        q = "SELECT * FROM sessions WHERE session_pk=%s"
+        q = "SELECT * FROM sessions WHERE session_pk = %s"
         cursor.execute(q, (session_pk,))
-        session = cursor.fetchone()
-        if not session:
+        dnd_session = cursor.fetchone()
+
+        if not dnd_session:
             return {"error": "Session not found"}, 404
 
-        return {"session": session}, 200
+        q = "SELECT EXISTS ( SELECT * FROM participants_in_session WHERE session_fk = %s AND user_fk = %s ) AS is_user_participating_in_session"
+        cursor.execute(q, (session_pk, user["user_pk"]))
+        result = cursor.fetchone()
+        is_user_participating_in_session = bool(
+            result["is_user_participating_in_session"]
+        )
+
+        q = "SELECT users.user_username FROM participants_in_session JOIN users ON participants_in_session.user_fk = users.user_pk WHERE participants_in_session.session_fk = %s"
+        cursor.execute(q, (session_pk,))
+        participants = cursor.fetchall()
+
+        q = "SELECT player_notes.player_note_text FROM player_notes JOIN player_notes_in_session ON player_notes.player_note_pk = player_notes_in_session.player_note_fk WHERE player_notes.user_fk = %s AND player_notes_in_session.session_fk = %s"
+        cursor.execute(q, (user["user_pk"], session_pk))
+        player_note = cursor.fetchone()
+
+        return {
+            "session": dnd_session,
+            "participants": participants,
+            "player_note": player_note,
+            "is_user_participating_in_session": is_user_participating_in_session,
+        }, 200
     except Exception as ex:
         ic(ex)
         return {"error": "Could not fetch session"}, 500
@@ -87,10 +109,9 @@ def create_session(campaign_pk):
         session_name = dnd.validate_title()
         session_description = dnd.validate_description()
         session_dm_notes = dnd.validate_dm_notes() or None
-        session_player_notes = None
         db, cursor = dnd.db()
         db.start_transaction()
-        q = "INSERT INTO sessions VALUES (%s, %s, %s, %s, %s, %s)"
+        q = "INSERT INTO sessions VALUES (%s, %s, %s, %s, %s)"
         cursor.execute(
             q,
             (
@@ -99,7 +120,6 @@ def create_session(campaign_pk):
                 session_date,
                 session_description,
                 session_dm_notes,
-                session_player_notes,
             ),
         )
         q = "INSERT INTO sessions_in_campaign VALUES (%s, %s)"
@@ -153,6 +173,42 @@ def update_session(session_pk):
             cursor.close()
 
 
+@sessions.route("/create-player-note/<session_pk>", methods=["POST"])
+def update_session_player_note(session_pk):
+    try:
+        session_pk = session_pk
+        user = session.get("user")
+        player_note_pk = uuid.uuid4().hex
+        player_note_text = dnd.validate_player_note()
+        db, cursor = dnd.db()
+        db.start_transaction()
+        q = "INSERT INTO player_notes VALUES(%s, %s, %s)"
+        cursor.execute(
+            q,
+            (player_note_pk, player_note_text, user["user_pk"]),
+        )
+        q = "INSERT INTO player_notes_in_session VALUES(%s, %s)"
+        cursor.execute(
+            q,
+            (session_pk, player_note_pk),
+        )
+        db.commit()
+        return {
+            "message": "Player note created successfully",
+            "player_note": player_note_text,
+        }, 201
+    except Exception as ex:
+        ic(ex)
+        if "db" in locals():
+            db.rollback()
+        return {"error": "Could not create player note"}, 500
+    finally:
+        if "db" in locals():
+            db.close()
+        if "cursor" in locals():
+            cursor.close()
+
+
 @sessions.route("/delete-session/<session_pk>", methods=["DELETE"])
 def delete_session(session_pk):
     try:
@@ -166,6 +222,29 @@ def delete_session(session_pk):
     except Exception as ex:
         ic(ex)
         return {"error": "Could not delete session"}, 500
+    finally:
+        if "db" in locals():
+            db.close()
+        if "cursor" in locals():
+            cursor.close()
+
+
+@sessions.route("/join-session/<session_pk>", methods=["POST"])
+def join_session(session_pk):
+    try:
+        user = session.get("user")
+        session_pk = session_pk
+        db, cursor = dnd.db()
+        q = "INSERT INTO participants_in_session VALUES(%s, %s)"
+        cursor.execute(
+            q,
+            (session_pk, user["user_pk"]),
+        )
+        db.commit()
+        return {"message": "User joined session successfully"}, 201
+    except Exception as ex:
+        ic(ex)
+        return {"error": "Could not join session"}, 500
     finally:
         if "db" in locals():
             db.close()

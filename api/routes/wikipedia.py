@@ -4,7 +4,7 @@ from icecream import ic
 import dnd
 import traceback, os, uuid, json
 
-import wikipedia_helpers as wh
+from . import wikipedia_helpers as wh
 
 wiki = Blueprint("wiki", __name__)
 

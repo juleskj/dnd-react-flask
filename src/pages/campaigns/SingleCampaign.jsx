@@ -70,7 +70,6 @@ function SingleCampaign() {
         }
 
         const data = await response.json();
-        console.log(data);
         setIsInCampaign(data.is_user_in_campaign);
       } catch (error) {
         console.error("Error fetching campaign:", error);
@@ -86,8 +85,10 @@ function SingleCampaign() {
         <Link className="underline" to="/campaigns">
           Go back
         </Link>
-        <div className="flex justify-between">
-          <AddButton btnText="Copy link invite" icon="copy" onClick={copyLink} />
+        <div className="flex justify-between gap-2">
+          <div className="w-40 sm:w-60">
+            <AddButton btnText="Copy link invite" icon="copy" onClick={copyLink} />
+          </div>
           {!isInCampaign && <JoinButton onClick={joinCampaign} />}
         </div>
       </div>

@@ -5,27 +5,23 @@ import dnd
 import os, base64, uuid, json, re
 
 
-
-
-def create_of_get_category(category_is_new,cursor,wiki_name,category_name):
+def create_of_get_category(category_is_new, cursor, wiki_name, category_name):
     if category_is_new:
         category_pk = uuid.uuid4().hex
 
-        wikiQ ="SELECT `wiki_pk` FROM `wikipedia` WHERE `wiki_name` = %s"
-        cursor.execute(wikiQ,(wiki_name,))
+        wikiQ = "SELECT `wiki_pk` FROM `wikipedia` WHERE `wiki_name` = %s"
+        cursor.execute(wikiQ, (wiki_name,))
         result = cursor.fetchone()
         if result is not None:
             wiki_pk = result["wiki_pk"]
         else:
             raise Exception("wiki not found")
-        
-        q="INSERT INTO `wiki_categories`(`category_pk`, `wiki_fk`, `category_name`) VALUES (%s,%s,%s)"
-        cursor.execute(q,(category_pk, wiki_pk, category_name))
+
+        q = "INSERT INTO `wiki_categories`(`category_pk`, `wiki_fk`, `category_name`) VALUES (%s,%s,%s)"
+        cursor.execute(q, (category_pk, wiki_pk, category_name))
 
         return category_pk
 
-
-   
     q = "SELECT `category_pk` FROM `wiki_categories` WHERE `category_name` = %s"
     cursor.execute(q, (category_name,))
     result = cursor.fetchone()
@@ -36,13 +32,12 @@ def create_of_get_category(category_is_new,cursor,wiki_name,category_name):
         raise Exception("Category not found")
 
     return result["category_pk"]
-    
-
 
 
 BLOCK_IMAGE_FOLDER = "public/blockImages"
 IMAGE_TYPES = {"image/png": "png", "image/jpeg": "jpg", "image/webp": "webp"}
 MAX_IMAGE_SIZE = 1024 * 1024  # 1 MB
+
 
 def save_block_image(data_url):
     header, _, encoded = data_url.partition(",")
@@ -72,13 +67,15 @@ def delete_block_image(filename):
         print(f"Could not delete {path}: {ex}")
 
 
-
 TEXT_RE = re.compile(r"\A[^<>\x00-\x08\x0B\x0C\x0E-\x1F\x7F]{0,10000}\Z")
+
 
 def validate_text(text: str) -> str:
     if not isinstance(text, str):
         raise ValueError("Content must be text")
     text = text.replace("\r\n", "\n").strip()
     if not TEXT_RE.fullmatch(text):
-        raise ValueError("Text can be at most 10000 characters and cannot contain < or >")
+        raise ValueError(
+            "Text can be at most 10000 characters and cannot contain < or >"
+        )
     return text

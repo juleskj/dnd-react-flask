@@ -164,13 +164,22 @@ def validate_description():
     return description
 
 
-DM_NOTES_MAX = 200
+NOTES_MAX = 200
 
 
 def validate_dm_notes():
     data = request.get_json()
     dm_notes = data.get("dm_notes", "").strip()
-    error = f"dm_notes max {DM_NOTES_MAX} characters"
-    if len(dm_notes) > DM_NOTES_MAX:
+    error = f"dm notes max {NOTES_MAX} characters"
+    if len(dm_notes) > NOTES_MAX:
+        raise Exception(error, 400)
+    return dm_notes
+
+
+def validate_player_note():
+    data = request.get_json()
+    dm_notes = data.get("player_note", "").strip()
+    error = f"player note max {NOTES_MAX} characters"
+    if len(dm_notes) > NOTES_MAX:
         raise Exception(error, 400)
     return dm_notes

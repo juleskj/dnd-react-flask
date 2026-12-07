@@ -25,7 +25,7 @@ def get_campaigns():
             cursor.close()
 
 
-@campaigns.route("/get-campaign/<campaign_pk>")
+@campaigns.route("/get-campaign/<campaign_pk>", methods=["GET"])
 def get_campaign(campaign_pk):
     try:
         user = session.get("user")
