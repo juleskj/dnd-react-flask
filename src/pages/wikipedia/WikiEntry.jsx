@@ -11,6 +11,7 @@ import ContextLinkWrapper from "../../components/wiki/ContextLinkWrapper";
 import InputField from "../../components/InputField";
 import AddWikiBlock from "../../components/wiki/AddWikiBlock";
 import Toast from "../../components/Toast";
+import ConfirmDelete from "../../components/ConfirmDelete";
 
 import fromSlug from "../../utils/FromSlug";
 import toSlug from "../../utils/ToSlug";
@@ -32,6 +33,7 @@ function WikiEntry() {
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [isOpen, setIsOpen] = useState(false);
 
   const [showToast, setShowToast] = useState(false);
   const [toast, setToast] = useState({
@@ -195,79 +197,93 @@ function WikiEntry() {
 
   const data = isEditing ? draft : entry;
 
+  function onDelete() {
+    alert("entry deleted");
+    return (window.location.href = `/wiki/${slug}`);
+  }
+
+  function handleOpen() {
+    setIsOpen(true);
+  }
+
   return (
-    <MainLayout
-      headerTitle={fromSlug(entrySlug)}
-      color="teal"
-      css="lg:grid lg:grid-cols-2 lg:items-start lg:gap-16 md:gap-8 "
-    >
+    <MainLayout headerTitle={fromSlug(entrySlug)} color="teal" css="  ">
       <Toast
         state={toast.state}
         toastMessage={toast.toastMessage && toast.toastMessage}
         toastHeader={toast.toastHeader}
         showToast={showToast}
       ></Toast>
-      <section className="flex flex-col items-stretch gap-5 [&_p]:max-w-[65ch]  relative mb-8 mb:mb-0 lg:mb-0">
-        <Breadcrumb></Breadcrumb>
-        {isEditing ? (
-          <div className="grid grid-cols-2  gap-2">
-            <Button
-              buttonText="save changes"
-              buttonType="button"
-              onClick={saveEdit}
-              center={false}
-            />
-            <Button
-              buttonText="cancel"
-              center={false}
-              buttonType="button"
-              onClick={cancelEdit}
-            />
-          </div>
-        ) : (
-          <EditButton onEdit={startEdit} />
-        )}
-        {isEditing && (
-          <InputField
-            type="text"
-            placeholder="create a title"
-            iDhtmlFor="entry-title"
-            inputName="entry_title"
-            labelText=" Entry title"
-            required={true}
-            color="dark"
-            value={draft.entry_name}
-            onChange={(e) => updateDraft("entry_name", e.target.value)}
-          ></InputField>
-        )}
+      <ConfirmDelete
+        isOpen={isOpen}
+        deleteText="are you sure you want to delete this entry"
+        onDelete={onDelete}
+        setIsOpen={setIsOpen}
+      ></ConfirmDelete>
+      <Breadcrumb></Breadcrumb>
 
-        <AddWikiBlock
-          editing={isEditing}
-          blocks={data.blocks}
-          onChange={(blocks) => updateDraft("blocks", blocks)}
-          imageFiles={imageFiles}
-          setImageFiles={setImageFiles}
-        />
+      <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-4 md:gap-4 lg:border-2 lg:border-main-300 lg:p-4 lg:rounded-[10px]">
+        <section className="flex flex-col items-stretch gap-5 [&_p]:max-w-[65ch]  relative mb-8 mb:mb-0 lg:mb-0 ">
+          {isEditing ? (
+            <div className="grid grid-cols-2  gap-2">
+              <Button
+                buttonText="save changes"
+                buttonType="button"
+                onClick={saveEdit}
+                center={false}
+              />
+              <Button
+                buttonText="cancel"
+                center={false}
+                buttonType="button"
+                onClick={cancelEdit}
+              />
+            </div>
+          ) : (
+            <EditButton onEdit={startEdit} onDelete={handleOpen} />
+          )}
+          {isEditing && (
+            <InputField
+              type="text"
+              placeholder="create a title"
+              iDhtmlFor="entry-title"
+              inputName="entry_title"
+              labelText=" Entry title"
+              required={true}
+              color="dark"
+              value={draft.entry_name}
+              onChange={(e) => updateDraft("entry_name", e.target.value)}
+            ></InputField>
+          )}
 
-        <EntryDetailList
-          editing={isEditing}
-          details={data.details}
-          onChange={(details) => updateDraft("details", details)}
-        />
-      </section>
+          <AddWikiBlock
+            editing={isEditing}
+            blocks={data.blocks}
+            onChange={(blocks) => updateDraft("blocks", blocks)}
+            imageFiles={imageFiles}
+            setImageFiles={setImageFiles}
+          />
 
-      <section
-        className={`sticky [transition:transform_0.3s_ease-in,0.3s_linear]  ${scrollDirection === "down" ? "top-5" : "top-25"}`}
-      >
-        <ContextLinkWrapper
-          categoriesEntries={categories}
-          editing={isEditing}
-          worldSlug={slug}
-          currentSlug={entrySlug}
-          contextLinks={data.context}
-          onChange={(context) => updateDraft("context", context)}
-        ></ContextLinkWrapper>
-      </section>
+          <EntryDetailList
+            editing={isEditing}
+            details={data.details}
+            onChange={(details) => updateDraft("details", details)}
+          />
+        </section>
+
+        <section
+          className={`sticky [transition:transform_0.3s_ease-in,0.3s_linear]  ${scrollDirection === "down" ? "top-5" : "top-25"}`}
+        >
+          <ContextLinkWrapper
+            categoriesEntries={categories}
+            editing={isEditing}
+            worldSlug={slug}
+            currentSlug={entrySlug}
+            contextLinks={data.context}
+            onChange={(context) => updateDraft("context", context)}
+          ></ContextLinkWrapper>
+        </section>
+      </div>
     </MainLayout>
   );
 }

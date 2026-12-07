@@ -50,6 +50,7 @@ def create_wiki():
                 wiki_pk = uuid.uuid4().hex
 
                 wiki_title = v.validate_text(data.get("wiki_title"))
+                
 
                 db, cursor = dnd.db()
                 q="INSERT INTO `wikipedia`(`wiki_pk`, `user_fk`, `wiki_name`) VALUES (%s,%s,%s)"
@@ -146,6 +147,7 @@ def create_entries(slug = ""):
 
             category_pk = wh.create_of_get_category(category_is_new,cursor,wiki_name,category_name)
             
+
             entryQ="INSERT INTO `wiki_entries`(`entry_pk`, `category_fk`, `entry_name`) VALUES (%s,%s,%s)"
             cursor.execute(entryQ,(entry_pk, category_pk, entry_title))
 
@@ -337,3 +339,13 @@ def edit_entry(entry_pk):
     finally:
         if cursor: cursor.close()
         if db: db.close()
+
+
+
+@wiki.delete('/api/delete-entry/<slug>')
+def delete_entry(slug):
+    try:
+        return {"success": True}, 200
+    except Exception as ex:
+        ic(ex)
+        return {"error": "Could not save entry"}, 500
