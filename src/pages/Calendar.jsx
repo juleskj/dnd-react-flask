@@ -75,10 +75,12 @@ function Calendar() {
                   </Link>
                 ))}
               </div>
-              <div>
+              <div className="grid gap-3">
                 <h3 className="font-heading text-2xl!">Upcoming</h3>
                 {upcomingSessions.map((session) => (
-                  <div key={session.session_pk}>{session.session_name}</div>
+                  <Link to={`${session.session_name}?session_id=${session.session_pk}`} key={session.session_pk}>
+                    {session.session_name}
+                  </Link>
                 ))}
               </div>
             </div>
