@@ -42,7 +42,6 @@ function SessionEntry() {
         setSession(data.session);
         setParticipants(data.participants);
         setPlayerNote(data.player_note);
-        console.log(data.player_note);
       } catch (error) {
         console.error("Error fetching session:", error);
       }
@@ -110,7 +109,8 @@ function SessionEntry() {
     }
   }
 
-  async function handleSubmit() {
+  async function handleSubmit(e) {
+    e.preventDefault();
     try {
       const response = await fetch(`/api/create-player-note/${session_pk}`, {
         method: "POST",
@@ -125,7 +125,7 @@ function SessionEntry() {
       if (!response.ok) {
         throw new Error(data.error || "Could not create player note");
       }
-      setPlayerNote(data.player_note);
+      setPlayerNote({ player_note_text: data.player_note });
       setPlayerNoteInput("");
       setIsOpen(false);
     } catch (error) {
