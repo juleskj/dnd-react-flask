@@ -7,9 +7,11 @@ import WikiCategory from "../../components/wiki/WikiCategory";
 import Breadcrumb from "../../components/navigation/BreadCrumb";
 import AddButton from "../../components/AddButton";
 import EditButton from "../../components/EditButton";
+import Button from "../../components/Button";
 
 import fromSlug from "../../utils/FromSlug";
 import toSlug from "../../utils/ToSlug";
+import ConfirmDelete from "../../components/ConfirmDelete";
 
 function WikiWorld() {
   const { slug } = useParams();
@@ -18,6 +20,73 @@ function WikiWorld() {
   const [wikiCategories, setWikiCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+
+  const [isEditing, setIsEditing] = useState(false);
+
+  const [draftTitle, setDraftTitle] = useState("");
+  const [draftCategories, setDraftCategories] = useState([]);
+
+  const [isOpen, setIsOpen] = useState(false);
+
+  // start the edeting
+  function startEdit() {
+    setDraftTitle(worldSlug);
+    setDraftCategories(structuredClone(wikiCategories));
+    console.log(setDraftCategories[0]);
+    setIsEditing(true);
+  }
+
+  // cancel the edeting, setting all draft back to defualt
+  function cancelEdit() {
+    setDraftTitle("");
+    setDraftCategories([]);
+
+    setIsEditing(false);
+  }
+
+  // save the edeting, if a category is selected for deletion, an confirm is nesseary since all entries gets delete along side the catergory
+  function saveEdit() {
+    const hasDeletedCategories = draftCategories.some(
+      (category) => category.deleted,
+    );
+
+    if (hasDeletedCategories) {
+      setIsOpen(true);
+    } else {
+      saveEditAndDeletion();
+    }
+  }
+
+  // update the draft
+  function updateDraft(categoryId, field, value) {
+    setDraftCategories((prev) =>
+      prev.map((category) =>
+        category.id === categoryId ? { ...category, [field]: value } : category,
+      ),
+    );
+  }
+
+  // set the category on soft delete in the draft
+  function removeCategory(categoryId, deleteStatus) {
+    updateDraft(categoryId, "deleted", deleteStatus);
+  }
+
+  // save all the edits to db
+  async function saveEditAndDeletion() {
+    const categoriesToSave = draftCategories.filter(
+      (category) => !category.deleted,
+    );
+    try {
+      // Only update original state after successful response
+      setWikiCategories(categoriesToSave);
+      setDraftCategories([]);
+      setDraftTitle("");
+      setIsEditing(false);
+    } catch (error) {
+      console.error(error);
+      alert("Could not save changes.");
+    }
+  }
 
   useEffect(() => {
     const controller = new AbortController();
@@ -52,23 +121,59 @@ function WikiWorld() {
 
   return (
     <MainLayout headerTitle={fromSlug(worldSlug)} color="teal" css="">
-      <div className="lg:grid lg:grid-cols-2 ">
+      <ConfirmDelete
+        isOpen={isOpen}
+        onDelete={saveEditAndDeletion}
+        deleteText="are you sure you want to delete this entry"
+        setIsOpen={setIsOpen}
+      ></ConfirmDelete>
+      <div
+        className={`${isEditing ? "flex flex-col" : "lg:grid lg:grid-cols-2"} `}
+      >
         <Breadcrumb></Breadcrumb>
-        <EditButton side="right"></EditButton>
+        {isEditing ? (
+          <div className="flex flex-row  gap-2">
+            <Button
+              buttonText="save changes"
+              buttonType="button"
+              onClick={saveEdit}
+              center={false}
+            />
+            <Button
+              buttonText="cancel"
+              center={false}
+              buttonType="button"
+              color="whiteTeal"
+              onClick={cancelEdit}
+            />
+          </div>
+        ) : (
+          <EditButton side="right" onEdit={startEdit}></EditButton>
+        )}
       </div>
       <div className=" flex flex-col  lg:*:max-w-[40vw] gap-4">
-        <AddButton
-          link="true"
-          to={`/wiki/${worldSlug}/new-entry`}
-          btnText="add new content"
-        ></AddButton>
+        <p>{isEditing ? "true" : "false"}</p>
+        {!isEditing && (
+          <AddButton
+            link="true"
+            to={`/wiki/${worldSlug}/new-entry`}
+            btnText="add new content"
+          ></AddButton>
+        )}
         {wikiCategories.length > 0 ? (
-          wikiCategories.map((categorie) => (
+          (isEditing ? draftCategories : wikiCategories).map((categorie) => (
             <WikiCategory
               key={categorie.id}
+              id={categorie.id}
               title={categorie.name}
-              worldSlug={worldSlug}
               entries={categorie.entries}
+              worldSlug={worldSlug}
+              isEditing={isEditing}
+              deleted={categorie.deleted}
+              updateDraft={updateDraft}
+              removeCategory={(id) =>
+                updateDraft(id, "deleted", !categorie.deleted)
+              }
             />
           ))
         ) : (

@@ -1,9 +1,12 @@
 import { Link } from "react-router";
 
-function WikiEntry({ name, to }: { name: string; to: string }) {
+function WikiEntry({ name, to, deleted }) {
   return (
     <li>
-      <Link className="grid grid-cols-[65%_35%] lg:w-[65%] " to={to}>
+      <Link
+        className={`grid grid-cols-[65%_35%] lg:w-[65%] ${deleted ? "line-through" : ""}`}
+        to={to}
+      >
         {name}
         <svg
           xmlns="http://www.w3.org/2000/svg"
