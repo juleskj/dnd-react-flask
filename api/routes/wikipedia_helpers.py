@@ -81,4 +81,3 @@ def validate_text(text: str) -> str:
     text = text.replace("\r\n", "\n").strip()
     if not TEXT_RE.fullmatch(text):
         raise ValueError("Text can be at most 10000 characters and cannot contain < or >")
-    return text
