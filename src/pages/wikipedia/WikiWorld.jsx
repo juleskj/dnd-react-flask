@@ -1,11 +1,15 @@
 import MainLayout from "../../layouts/MainLayout";
+
 import { useParams } from "react-router";
+import { useEffect, useState } from "react";
+
 import WikiCategory from "../../components/wiki/WikiCategory";
 import Breadcrumb from "../../components/navigation/BreadCrumb";
+import AddButton from "../../components/AddButton";
+import EditButton from "../../components/EditButton";
+
 import fromSlug from "../../utils/FromSlug";
 import toSlug from "../../utils/ToSlug";
-import AddButton from "../../components/AddButton";
-import { useEffect, useState } from "react";
 
 function WikiWorld() {
   const { slug } = useParams();
@@ -48,7 +52,10 @@ function WikiWorld() {
 
   return (
     <MainLayout headerTitle={fromSlug(worldSlug)} color="teal" css="">
-      <Breadcrumb></Breadcrumb>
+      <div className="lg:grid lg:grid-cols-2 ">
+        <Breadcrumb></Breadcrumb>
+        <EditButton side="right"></EditButton>
+      </div>
       <div className=" flex flex-col  lg:*:max-w-[40vw] gap-4">
         <AddButton
           link="true"
