@@ -132,7 +132,7 @@ function WikiWorld() {
       >
         <Breadcrumb></Breadcrumb>
         {isEditing ? (
-          <div className="flex flex-row  gap-2">
+          <div className="flex flex-row  gap-2 py-2">
             <Button
               buttonText="save changes"
               buttonType="button"
@@ -152,7 +152,6 @@ function WikiWorld() {
         )}
       </div>
       <div className=" flex flex-col  lg:*:max-w-[40vw] gap-4">
-        <p>{isEditing ? "true" : "false"}</p>
         {!isEditing && (
           <AddButton
             link="true"

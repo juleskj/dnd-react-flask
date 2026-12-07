@@ -30,19 +30,17 @@ function WikiCategory({
           <button
             type="button"
             onClick={() => removeCategory(id, true)}
-            className="text-red-600 hover:text-red-800"
+            className="text-red-600  underline hover:text-red-800 "
             title="Remove category"
           >
-            remove
+            Remove
           </button>
         </>
       ) : (
-        <div
-          className={`flex items-center justify-between ${deleted ? "opacity-50" : ""}`}
-        >
+        <div className={`flex items-center  justify-between `}>
           <h3
-            className={`text-3xl first-letter:capitalize ${
-              deleted ? "line-through" : ""
+            className={`text-3xl! first-letter:capitalize ${
+              deleted ? "line-through  opacity-50" : ""
             }`}
           >
             {title}
@@ -52,7 +50,7 @@ function WikiCategory({
             <button
               type="button"
               onClick={() => removeCategory(id, false)}
-              className="text-sm text-main-600 underline"
+              className="text-sm text-dark-100 underline cursor-pointer"
             >
               Undo removal
             </button>
@@ -60,7 +58,7 @@ function WikiCategory({
         </div>
       )}
 
-      <ul className={`*:py-1 ${deleted ? "opacity-50" : ""}`}>
+      <ul className={`*:py-2 ${deleted ? "opacity-50" : ""}`}>
         {entries.length > 0 ? (
           entries.map((entry) => (
             <WikiEntry
@@ -73,7 +71,7 @@ function WikiCategory({
         ) : (
           <p
             className="p-1 rounded-[10px]
-                    w-full border-2 border-dashed border-main-300 bg-main-100/20 "
+                    w-full border-2 border-dashed border-main-300 bg-main-100/20  "
           >
             Empty category
           </p>
