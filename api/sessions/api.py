@@ -145,11 +145,11 @@ def create_session(campaign_pk):
         session_description = dnd.validate_description()
         session_dm_notes = dnd.validate_dm_notes() or None
         db, cursor = dnd.db()
+        db.start_transaction()
 
         if not dnd.validate_campaign_member(cursor, campaign_pk, user["user_pk"]):
             return {"error": "You are not a campaign member"}, 403
 
-        db.start_transaction()
         q = "INSERT INTO sessions VALUES (%s, %s, %s, %s, %s)"
         cursor.execute(
             q,

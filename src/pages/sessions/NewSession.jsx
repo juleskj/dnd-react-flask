@@ -24,17 +24,6 @@ function NewSession() {
   const campaign_pk = searchParams.get("campaign_id");
   const session_pk = searchParams.get("session_id");
 
-  async function getSession() {
-    const response = await fetch(`/api/get-session?session_pk=${session_pk}`, { credentials: "include" });
-
-    if (!response.ok) {
-      throw new Error("Could not fetch session");
-    }
-
-    const data = await response.json();
-    return data.session;
-  }
-
   useEffect(() => {
     if (!session_pk) {
       const saved = localStorage.getItem(entryKey);
@@ -46,7 +35,6 @@ function NewSession() {
           console.error("Could not restore session draft:", error);
         }
       }
-
       return;
     }
 
@@ -54,7 +42,7 @@ function NewSession() {
       try {
         setLoading(true);
 
-        const response = await fetch(`/api/get-session?session_pk=${session_pk}`, { credentials: "include" });
+        const response = await fetch(`/api/get-session/${session_pk}`, { credentials: "include" });
 
         if (!response.ok) {
           throw new Error("Could not fetch session");

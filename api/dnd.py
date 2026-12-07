@@ -59,14 +59,14 @@ def validate_user():
 
 
 def validate_dm(user):
-    return user.get("user_role") == 3
+    return int(user["user_role"]) == 3
 
 
 ##############################
 
 
 def validate_admin(user):
-    return user.get("user_role") == 2
+    return int(user["user_role"]) == 2
 
 
 ##############################
