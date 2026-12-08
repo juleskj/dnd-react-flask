@@ -59,7 +59,7 @@ def validate_user():
 
 
 def validate_dm(user):
-    return int(user["user_role"]) == 3
+    return int(user["user_role"]) in [2, 3]
 
 
 ##############################

@@ -100,7 +100,7 @@ function NewSession() {
   return (
     <MainLayout headerTitle={isEditing ? "Edit session" : "New session"} color="purple">
       <form onSubmit={handleSubmit}>
-        <div className="flex flex-col gap-6 max-w-1/2 *:bg-main-100/20 *:p-2 *:m-0 *:rounded-[10px] items-stretch [&_p]:max-w-[65ch]  relative mb-8 mb:mb-0 lg:mb-0">
+        <div className="flex flex-col gap-6 max-w-1/2 *:bg-accent-100/30 *:p-2 *:m-0 *:rounded-[10px] items-stretch [&_p]:max-w-[65ch]  relative mb-8 mb:mb-0 lg:mb-0">
           <Breadcrumb />
 
           <InputField

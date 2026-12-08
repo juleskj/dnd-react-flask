@@ -43,14 +43,36 @@ function Campaigns() {
     <MainLayout headerTitle="Campaigns" color="teal">
       {!loading && isDM && <AddWikiBtn btnText="Create new campaign" onAdd={addCampaign} api="create-campaign" />}
       <section className="grid md:grid-cols-2 gap-y-4 gap-x-8 my-8">
-        {campaigns.map((campaign) => (
-          <CampaignCard
-            key={campaign.campaign_pk}
-            id={campaign.campaign_pk}
-            campaignName={campaign.campaign_name}
-            slug={`${campaign.campaign_name}?campaign_id=${campaign.campaign_pk}`}
-          />
-        ))}
+        {campaigns.length > 0 ? (
+          campaigns.map((campaign) => (
+            <CampaignCard
+              key={campaign.campaign_pk}
+              id={campaign.campaign_pk}
+              campaignName={campaign.campaign_name}
+              slug={`${campaign.campaign_name}?campaign_id=${campaign.campaign_pk}`}
+            />
+          ))
+        ) : isDM ? (
+          <div
+            id="wiki-worlds"
+            className="flex flex-col gap-3 flex-1 rounded-[10px] bg-main-100/20 
+        p-4 mt-4 lg:grid lg:grid-cols-3 lg:auto-rows-min lg:content-start"
+          >
+            <article
+              className="flex flex-row items-center justify-between py-8 px-4 rounded-[10px]
+                    w-full border-2 border-dashed border-main-300 bg-main-100/40 text-main-400"
+            >
+              <h3 className="first-letter:capitalize">Create a campaign</h3>
+            </article>
+          </div>
+        ) : (
+          <article
+            className="flex flex-row items-center justify-between py-8 px-4 rounded-[10px]
+                    w-full border-2 border-dashed border-main-300 bg-main-100/40 text-main-400"
+          >
+            <p>Contact the club's DM to get invited to your first campaign.</p>
+          </article>
+        )}
       </section>
     </MainLayout>
   );
