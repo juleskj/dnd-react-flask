@@ -1,19 +1,8 @@
 import { useState, useRef, useEffect } from "react";
 
 import AddButton from "../AddButton";
-import { Link } from "react-router";
 
-function AddWikiBtn({
-  btnText,
-  icon = "add",
-  color = "teal",
-  onAdd,
-}: {
-  btnText: string;
-  icon?: "add" | "copy" | "downArror";
-  color?: "purple" | "teal";
-  onAdd: (title: string) => void;
-}) {
+function AddWikiBtn({ btnText, icon = "add", color = "teal", onAdd, api }) {
   const colors = {
     purple: "border-accent-300",
     teal: "border-main-300",
@@ -28,12 +17,12 @@ function AddWikiBtn({
   // opens small menu that has an input
 
   const [isOpen, setIsOpen] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
+  const menuRef = useRef(null);
 
   // close menu when clicking outside
   useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+    function handleClickOutside(event) {
+      if (menuRef.current && !menuRef.current.contains(event.target)) {
         setIsOpen(false);
       }
     }
@@ -49,8 +38,23 @@ function AddWikiBtn({
 
   const [title, setTitle] = useState("");
 
-  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(e) {
     e.preventDefault();
+    const form = e.target;
+    const formData = new FormData(form);
+
+    const formValues = {};
+    formData.forEach((value, key) => {
+      formValues[key] = value;
+    });
+
+    const response = await fetch(`/api/${api}`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(formValues),
+    });
 
     const trimmedTitle = title.trim();
     if (!trimmedTitle) return;

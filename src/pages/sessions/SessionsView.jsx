@@ -1,6 +1,5 @@
 import MainLayout from "../../layouts/MainLayout";
-import { useState } from "react";
-import toSlug from "../../utils/ToSlug";
+import { useState, useEffect } from "react";
 import Breadcrumb from "../../components/navigation/BreadCrumb";
 import AddButton from "../../components/AddButton";
 import SessionCard from "../../components/SessionCard";
@@ -9,45 +8,35 @@ import GreyNextIcon from "../../assets/deactive-next-icon.svg";
 import PrevIcon from "../../assets/prev-icon.svg";
 import GreyPrevIcon from "../../assets/deactive-prev-icon.svg";
 import useWindowDimensions from "../../utils/useScreenSize";
-import { Link } from "react-router";
+import { useSearchParams } from "react-router";
+import userPermissions from "../../utils/userPermissions";
 
 function SessionsView() {
   const { isDesktop } = useWindowDimensions();
-
-  const sessions = [
-    {
-      id: "1",
-      sessionNumber: "01",
-      date: "12/12",
-      slug: toSlug("01 Session"),
-    },
-    {
-      id: "2",
-      sessionNumber: "02",
-      date: "19/12",
-      slug: toSlug("02 Session"),
-    },
-    {
-      id: "3",
-      sessionNumber: "03",
-      date: "03/01",
-      slug: toSlug("03 Session"),
-    },
-    {
-      id: "3",
-      sessionNumber: "04",
-      date: "10/01",
-      slug: toSlug("04 Session"),
-    },
-    {
-      id: "3",
-      sessionNumber: "05",
-      date: "13/01",
-      slug: toSlug("05 Session"),
-    },
-  ];
-
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [sessions, setSessions] = useState([]);
+  const { isDM, loading } = userPermissions();
+  const [searchParams] = useSearchParams();
+
+  const campaign_pk = searchParams.get("campaign_id");
+
+  useEffect(() => {
+    if (!campaign_pk) return;
+    async function getSessions() {
+      try {
+        const response = await fetch(`/api/get-sessions?campaign_pk=${campaign_pk}&limit=3`, { credentials: "include" });
+        if (!response.ok) {
+          throw new Error("Could not fetch campaigns");
+        }
+
+        const data = await response.json();
+        setSessions(data.sessions);
+      } catch (error) {
+        console.error("Error fetching campaigns:", error);
+      }
+    }
+    getSessions();
+  }, [campaign_pk]);
 
   const visibleCards = !isDesktop ? 2 : 4;
   const maxIndex = Math.max(0, sessions.length - visibleCards);
@@ -62,9 +51,11 @@ function SessionsView() {
   return (
     <MainLayout headerTitle="Sessions" color="purple">
       <Breadcrumb />
-      <Link className="flex justify-center" to="new-session">
-        <AddButton btnText="plan new session" />
-      </Link>
+      {!loading && isDM && (
+        <div className="flex justify-center" to="new-session">
+          <AddButton btnText="plan new session" link to={`new-session?campaign_id=${campaign_pk}`} />
+        </div>
+      )}
       <div className="justify-end mb-4 hidden sm:flex sm:mt-4 xl:mt-0">
         <div className="flex gap-2">
           <img src={currentIndex === 0 ? GreyPrevIcon : PrevIcon} alt="back arrow" className="cursor-pointer" onClick={prevSlide} />
@@ -78,8 +69,21 @@ function SessionsView() {
             transform: `translateX(calc(-${currentIndex * 25}% - ${currentIndex * 0.25}rem))`,
           }}
         >
-          {sessions.map((session) => (
-            <SessionCard date={session.date} sessionNumber={session.sessionNumber} slug={session.slug} />
+          {sessions.map((session, index) => (
+            <SessionCard
+              key={session.session_pk}
+              date={new Date(session.session_date).toLocaleString("da-DK", {
+                day: "2-digit",
+                month: "2-digit",
+                year: "numeric",
+                hour: "2-digit",
+                minute: "2-digit",
+              })}
+              sessionNote={session.session_description.slice(0, 50) + (session.session_description.length > 50 ? "..." : "")}
+              sessionName={session.session_name}
+              sessionNumber={sessions.length - index}
+              slug={`session.sessionName?campaign_id=${campaign_pk}&session_id=${session.session_pk}`}
+            />
           ))}
         </div>
       </div>

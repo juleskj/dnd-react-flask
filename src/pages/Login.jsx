@@ -1,4 +1,4 @@
-import LoginLayout from "../components/LoginLayout";
+import LoginLayout from "../layouts/LoginLayout";
 import LoginForm from "../components/LoginForm";
 import InputField from "../components/InputField";
 import { Link } from "react-router";
@@ -6,7 +6,16 @@ import { Link } from "react-router";
 function Login() {
   return (
     <LoginLayout>
-      <LoginForm buttonText="Login" formTitle="Login">
+      <LoginForm
+        buttonText="Login"
+        formTitle="Login"
+        api="login"
+        formMethod="POST"
+        successHeader="Welcome!"
+        successMessage="You have successfully logged in!"
+        errorMessage="You failed to log in"
+        redirectTo={"/"}
+      >
         <InputField iDhtmlFor="email" inputName="email" labelText="Email" />
         <InputField
           iDhtmlFor="password"
