@@ -28,6 +28,8 @@ function WikiWorld() {
   const [draftCategories, setDraftCategories] = useState([]);
 
   const [isOpen, setIsOpen] = useState(false);
+  const [deleteText, setDeleteText] = useState("");
+  const [deleteHandle, setDeleteHandle] = useState(null);
 
   // start the edeting
   function startEdit() {
@@ -45,6 +47,42 @@ function WikiWorld() {
     setIsEditing(false);
   }
 
+  function onDelete() {
+    setDeleteText(
+      "Are you sure you want to delete this world and everything in it",
+    );
+    setDeleteHandle(() => handleDelete);
+    setIsOpen(true);
+  }
+
+  async function handleDelete() {
+    setIsOpen(false);
+    setDeleteHandle(null);
+    alert("world now deleted");
+
+    try {
+      const response = await fetch(
+        `/api/delete-wiki-world/${encodeURIComponent(worldSlug)}`,
+        {
+          method: "DELETE",
+          headers: {
+            "Content-Type": "application/json",
+          },
+        },
+      );
+
+      if (!response.ok) {
+        throw new Error("faild to delete world ");
+      }
+
+      if (response.ok) {
+        navigate(`/wiki`);
+      }
+    } catch (error) {
+      console.log(error);
+    }
+  }
+
   // save the edeting, if a category is selected for deletion, an confirm is nesseary since all entries gets delete along side the catergory
   function saveEdit() {
     const hasDeletedCategories = draftCategories.some(
@@ -52,6 +90,10 @@ function WikiWorld() {
     );
 
     if (hasDeletedCategories) {
+      setDeleteText(
+        "Are you sure you want to delete this category and all its entries",
+      );
+      setDeleteHandle(() => saveEditAndDeletion);
       setIsOpen(true);
       return;
     } else {
@@ -144,8 +186,8 @@ function WikiWorld() {
     <MainLayout headerTitle={fromSlug(worldSlug)} color="teal" css="">
       <ConfirmDelete
         isOpen={isOpen}
-        onDelete={saveEditAndDeletion}
-        deleteText="are you sure you want to delete this entry"
+        onDelete={deleteHandle}
+        deleteText={deleteText}
         setIsOpen={setIsOpen}
       ></ConfirmDelete>
       <div
@@ -153,7 +195,11 @@ function WikiWorld() {
       >
         <Breadcrumb></Breadcrumb>
         {!isEditing && (
-          <EditButton side="right" onEdit={startEdit}></EditButton>
+          <EditButton
+            side="right"
+            onEdit={startEdit}
+            onDelete={onDelete}
+          ></EditButton>
         )}
       </div>
       <div className=" flex flex-col  lg:*:max-w-[40vw] gap-4">

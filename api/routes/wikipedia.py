@@ -467,3 +467,50 @@ def edit_wiki_world(slug):
     finally:
         if "db" in locals(): db.close()
         if "cursor" in locals(): cursor.close()
+
+
+
+# 
+
+@wiki.route('/api/delete-wiki-world/<worldSlug>', methods=["DELETE"])
+def delete_wiki_world(worldSlug):
+    user = session.get("user")
+    worldSlug = v.validate_text(worldSlug).replace("-", " ")
+
+    if not user:
+        raise Exception ("user not found", 401)
+
+    if not worldSlug:
+        raise Exception ("no would found", 404)
+
+    
+    try:
+        user_pk = user["user_pk"]
+
+        db,cursor = dnd.db()
+
+        db.start_transaction()
+
+        q="SELECT `wiki_pk` FROM `wikipedia` WHERE `wiki_name` = %s AND `user_fk` =%s"
+        cursor.execute(q,(worldSlug,user_pk))
+        world_pk = cursor.fetchone()
+
+        if not world_pk:
+            raise Exception ("no world found",404 )
+
+        q="DELETE FROM `wikipedia` WHERE `wiki_pk`= %s  AND`user_fk` = %s"
+        cursor.execute(q,(world_pk["wiki_pk"], user_pk))
+
+        db.commit()
+
+
+        return {"success": "wolrd deleted"}, 200
+    except Exception as ex:
+            ic(ex)
+            if "db" in locals(): db.rollback()
+            
+            return {"error": "Could not delete world"}, 500
+    finally:
+        if "db" in locals(): db.close()
+        if "cursor" in locals(): cursor.close()
+    
