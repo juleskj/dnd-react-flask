@@ -1,21 +1,19 @@
 import MainLayout from "../../layouts/MainLayout";
-import Breadcrumb from "../../components/navigation/BreadCrumb";
-
-import ContextLinkWrapper from "../../components/wiki/ContextLinkWrapper";
-
-import useScrollDirection from "../../utils/UseScrollDirection";
-import EntryDetailList from "../../components/wiki/EntryDetailList";
-import { redirect, useParams } from "react-router";
 
 import { useState, useEffect } from "react";
+import { useParams } from "react-router";
+
+import Breadcrumb from "../../components/navigation/BreadCrumb";
+import ContextLinkWrapper from "../../components/wiki/ContextLinkWrapper";
+import EntryDetailList from "../../components/wiki/EntryDetailList";
 import InputField from "../../components/InputField";
 import AddWikiCategori from "../../components/wiki/AddWikiCategori";
-
 import AddWikiBlock from "../../components/wiki/AddWikiBlock";
-import Button from "../../components/Button";
-import fromSlug from "../../utils/FromSlug";
-import toDataUrl from "../../utils/ToDataUrl";
 import Toast from "../../components/Toast";
+import SaveAndCancelBtn from "../../components/wiki/SaveAndCancelBtn";
+
+import toDataUrl from "../../utils/ToDataUrl";
+import useScrollDirection from "../../utils/UseScrollDirection";
 
 const newBlock = crypto.randomUUID().replaceAll("-", "");
 
@@ -218,12 +216,12 @@ function WikiCreateEntry() {
           onChange={(context) => updateField("context", context)}
         />
       </section>
-
-      <Button
-        buttonText="save entry"
-        type="button"
-        onClick={handleSave}
-      ></Button>
+      <SaveAndCancelBtn
+        onclickSave={handleSave}
+        onclickCancle={() => {
+          window.location.href = `/wiki/${worldSlug}`;
+        }}
+      ></SaveAndCancelBtn>
     </MainLayout>
   );
 }

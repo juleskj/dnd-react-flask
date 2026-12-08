@@ -58,7 +58,7 @@ function ContextLinks({
         ))}
       </div>
 
-      {open && (
+      {open && editing && (
         <div className="rounded-[10px] border-2 border-main-300 p-2">
           {categoriesEntries.length > 0 ? (
             categoriesEntries.map((category) => (

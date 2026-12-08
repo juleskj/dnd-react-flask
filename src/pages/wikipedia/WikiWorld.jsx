@@ -8,7 +8,9 @@ import Breadcrumb from "../../components/navigation/BreadCrumb";
 import AddButton from "../../components/AddButton";
 import EditButton from "../../components/EditButton";
 import Button from "../../components/Button";
+import SaveAndCancelBtn from "../../components/wiki/SaveAndCancelBtn";
 
+import useFetch from "../../utils/useFetch";
 import fromSlug from "../../utils/FromSlug";
 import toSlug from "../../utils/ToSlug";
 import ConfirmDelete from "../../components/ConfirmDelete";
@@ -19,8 +21,6 @@ function WikiWorld() {
   const worldSlug = slug ?? "";
 
   const [wikiCategories, setWikiCategories] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
 
   const [isEditing, setIsEditing] = useState(false);
 
@@ -123,34 +123,22 @@ function WikiWorld() {
     }
   }
 
+  // fetch the data
+  const {
+    data: categoryData,
+    loading: categoryLoading,
+    error: categoryError,
+  } = useFetch(`/api/get-categories/${encodeURIComponent(worldSlug)}`);
+
   useEffect(() => {
-    const controller = new AbortController();
-    setLoading(true);
-    setError(null);
+    if (categoryData) {
+      setWikiCategories(categoryData);
+    }
+  }, [categoryData]);
 
-    fetch(`/api/get-categories/${encodeURIComponent(worldSlug)}`, {
-      signal: controller.signal,
-    })
-      .then((res) => {
-        if (res.status === 404) throw new Error("World not found");
-        if (!res.ok) throw new Error("Failed to fetch wiki");
-        return res.json();
-      })
-      .then((data) => setWikiCategories(data))
-      .catch((err) => {
-        if (err.name === "AbortError") return; // ignoreres
-        console.error(err);
-        setError(err.message);
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
-      });
+  if (categoryError) return <p>{categoryError}</p>;
 
-    return () => controller.abort();
-  }, []);
-
-  if (loading) return null;
-  if (error) return <p>{error}</p>;
+  if (categoryLoading) return null;
 
   return (
     <MainLayout headerTitle={fromSlug(worldSlug)} color="teal" css="">
@@ -164,23 +152,7 @@ function WikiWorld() {
         className={`${isEditing ? "flex flex-col" : "lg:grid lg:grid-cols-2"} `}
       >
         <Breadcrumb></Breadcrumb>
-        {isEditing ? (
-          <div className="flex flex-row  gap-2 py-2">
-            <Button
-              buttonText="save changes"
-              buttonType="button"
-              onClick={saveEdit}
-              center={false}
-            />
-            <Button
-              buttonText="cancel"
-              center={false}
-              buttonType="button"
-              color="whiteTeal"
-              onClick={cancelEdit}
-            />
-          </div>
-        ) : (
+        {!isEditing && (
           <EditButton side="right" onEdit={startEdit}></EditButton>
         )}
       </div>
@@ -217,6 +189,11 @@ function WikiWorld() {
           </article>
         )}
       </div>
+      <SaveAndCancelBtn
+        isEditing={isEditing}
+        onclickSave={saveEdit}
+        onclickCancle={cancelEdit}
+      ></SaveAndCancelBtn>
     </MainLayout>
   );
 }

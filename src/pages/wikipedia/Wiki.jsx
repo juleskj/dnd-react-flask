@@ -3,12 +3,12 @@ import { useState, useEffect } from "react";
 import Breadcrumb from "../../components/navigation/BreadCrumb";
 import AddWikiBtn from "../../components/wiki/AddWikiBtn";
 import WikiWorld from "../../components/wiki/WikiWorld";
+import useFetch from "../../utils/useFetch";
 import toSlug from "../../utils/ToSlug";
 import Toast from "../../components/Toast";
 
 function Wiki() {
   const [worlds, setWorlds] = useState([]);
-  const [loading, setLoading] = useState(true);
 
   const [showToast, setShowToast] = useState(false);
   const [toast, setToast] = useState({
@@ -25,25 +25,13 @@ function Wiki() {
     }, 5000);
   };
 
-  useEffect(() => {
-    fetch("/api/create-wiki")
-      .then((res) => {
-        if (!res.ok) {
-          throw new Error("Failed to fetch wikis");
-        }
+  const { data, loading, error } = useFetch(`/api/create-wiki`);
 
-        return res.json();
-      })
-      .then((data) => {
-        setWorlds(data);
-      })
-      .catch((error) => {
-        console.error(error);
-      })
-      .finally(() => {
-        setLoading(false);
-      });
-  }, []);
+  useEffect(() => {
+    if (data) {
+      setWorlds(data);
+    }
+  }, [data]);
 
   async function addWorld(title) {
     const trimmedTitle = title.trim();

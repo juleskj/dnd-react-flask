@@ -1,6 +1,14 @@
 import { useState, useRef, useEffect } from "react";
 
-function EditButton({ onEdit, side = "left", editOption = true, onDelete }) {
+function EditButton({
+  onEdit,
+  side = "left",
+  editOption = true,
+  shareOption = false,
+  onDelete,
+  onShare,
+  css,
+}) {
   const [isOpen, setIsOpen] = useState(false);
   const menuRef = useRef(null);
 
@@ -20,7 +28,7 @@ function EditButton({ onEdit, side = "left", editOption = true, onDelete }) {
   }, []);
 
   return (
-    <div className="relative w-full h-10" ref={menuRef}>
+    <div className="relative w-full h-10 " ref={menuRef}>
       <button
         type="button"
         className={`grid place-items-center cursor-pointer align-left absolute ${side === "left" ? "left-0" : "right-0"}`}
@@ -82,18 +90,20 @@ function EditButton({ onEdit, side = "left", editOption = true, onDelete }) {
               </li>
             )}
 
-            <li>
-              <button
-                className=" cursor-pointer underline"
-                type="button"
-                onClick={() => {
-                  setIsOpen(false);
-                  // Share functionality here
-                }}
-              >
-                Share
-              </button>
-            </li>
+            {shareOption && (
+              <li>
+                <button
+                  className=" cursor-pointer underline"
+                  type="button"
+                  onClick={() => {
+                    setIsOpen(false);
+                    onShare();
+                  }}
+                >
+                  Share
+                </button>
+              </li>
+            )}
 
             <li>
               <button

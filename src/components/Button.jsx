@@ -3,6 +3,7 @@ export default function Button({
   buttonType = "submit",
   center = true,
   color = "teal",
+  form = "rounded",
   ...props
 }) {
   const colors = {
@@ -16,10 +17,15 @@ export default function Button({
       "bg-accent-100 text-dark-100 hover:bg-accent-300 hover:text-light-100",
     green: "bg-green-500 text-white hover:bg-green-600",
   };
+
+  const forms = {
+    rounded: "rounded-3xl",
+    square: "rounded-[10px]",
+  };
   return (
     <button
       type={buttonType}
-      className={`w-52 ${colors[color]} h-10 rounded-3xl ${center && "m-auto"}  cursor-pointer`}
+      className={`w-52 ${colors[color]} h-10 ${forms[form]} ${center && "m-auto"}  cursor-pointer`}
       {...props}
     >
       {buttonText}
