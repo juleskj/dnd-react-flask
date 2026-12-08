@@ -4,10 +4,26 @@ import Breadcrumb from "../../components/navigation/BreadCrumb";
 import AddWikiBtn from "../../components/wiki/AddWikiBtn";
 import WikiWorld from "../../components/wiki/WikiWorld";
 import toSlug from "../../utils/ToSlug";
+import Toast from "../../components/Toast";
 
 function Wiki() {
   const [worlds, setWorlds] = useState([]);
   const [loading, setLoading] = useState(true);
+
+  const [showToast, setShowToast] = useState(false);
+  const [toast, setToast] = useState({
+    state: "success",
+    toastHeader: "",
+    toastMessage: "",
+  });
+
+  const handleShow = () => {
+    setShowToast(true);
+
+    setTimeout(() => {
+      setShowToast(false);
+    }, 5000);
+  };
 
   useEffect(() => {
     fetch("/api/create-wiki")
@@ -50,7 +66,7 @@ function Wiki() {
       console.log(data);
 
       if (!response.ok) {
-        throw new Error(data.error || "Failed to create wiki");
+        throw data;
       }
 
       const newWorld = {
@@ -58,14 +74,34 @@ function Wiki() {
         wiki_name: data.wiki_title,
       };
 
+      setToast({
+        state: "success",
+        toastHeader: "world created",
+        toastMessage: "your world has succsesfully been created",
+      });
+
       setWorlds((prev) => [...prev, newWorld]);
     } catch (error) {
+      setToast({
+        state: "error",
+        toastHeader: error.error,
+        toastMessage: error.message,
+      });
+
       console.error("Error creating wiki:", error);
     }
+    handleShow();
   }
 
   return (
     <MainLayout headerTitle="The wikipedia" color="teal" css="">
+      <Toast
+        state={toast.state}
+        toastMessage={toast.toastMessage && toast.toastMessage}
+        toastHeader={toast.toastHeader}
+        showToast={showToast}
+      ></Toast>
+
       <Breadcrumb></Breadcrumb>
       <AddWikiBtn btnText="Create new world" onAdd={addWorld} />
       <section

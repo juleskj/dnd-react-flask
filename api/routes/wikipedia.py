@@ -19,11 +19,11 @@ def block_image(filename):
 def create_wiki():
 
     if request.method == "GET":
-        user = session.get("user", "")
-        user = "true"
+        user = session.get("user")
+        
         if user:
             try:
-                user_pk = "8813d4956ab74e7bb2b8ff6d43c60f29"
+                user_pk = user["user_pk"]
                 db,cursor = dnd.db()
                 q="SELECT * FROM `wikipedia` WHERE user_fk = %s"
                 cursor.execute(q,(user_pk,))
@@ -40,12 +40,11 @@ def create_wiki():
                 if "db" in locals(): db.close()
 
     if request.method == "POST":
-        user = session.get("user", "")
-        user = "true"
+        user = session.get("user")
 
         if user:
             try:
-                user_pk = "8813d4956ab74e7bb2b8ff6d43c60f29"
+                user_pk = user["user_pk"]
                 data = request.get_json(silent=True) or {}
                 wiki_pk = uuid.uuid4().hex
 
@@ -58,21 +57,32 @@ def create_wiki():
 
                 db.commit()
 
-                return jsonify({
+                return {
                 
                     "wiki_pk": wiki_pk,
                     "wiki_title": wiki_title
-                }), 201
+                }, 201
             
             except Exception as ex:
                 ic(ex)
-                return jsonify({"error": str(ex)}), 500
+                if ex.args[0] == 1062:
+                    return {
+                        "success": False,
+                        "error": "DUPLICATE_WIKI",
+                        "message": "You have already created a wiki."
+                    }, 409
+
+                return {
+                    "success": False,
+                    "error": "SERVER_ERROR",
+                    "message": "Something went wrong."
+                }, 500
 
             finally:
                 if "cursor" in locals(): cursor.close()
                 if "db" in locals(): db.close()
 
-        return "no user"
+        return {"error": "no user found"}, 500
 
 
 
@@ -80,9 +90,9 @@ def create_wiki():
 @wiki.route('/api/create-entries', methods=["POST"])
 def create_entries(slug = ""):
     name = slug.replace("-", " ")
-    user = session.get("user", "")
-    user = "true"
-    if request.method == "GET" and user:
+    
+
+    if request.method == "GET":
         
         try:
             if not name:
@@ -98,11 +108,11 @@ def create_entries(slug = ""):
                 for key in ("details", "context", "blocks"):
                     entry_data[key] = json.loads(entry_data[key] or "[]")
                         
-            return jsonify({
+            return {
                 "success": True,
                 "message": "Entry created successfully",  
                 "entry": entry_data
-            }), 201
+            }, 201
         
         except Exception as ex:
             ic(ex)
@@ -113,7 +123,7 @@ def create_entries(slug = ""):
             if "cursor" in locals(): cursor.close()
             if "db" in locals(): db.close()
 
-    if request.method == "POST" and user:
+    if request.method == "POST":
         try:
             data = request.get_json(silent=True) or {}
             entry_title = v.validate_text(data.get("entry_title"))
@@ -184,21 +194,23 @@ def create_entries(slug = ""):
             
             db.commit()
 
-            return jsonify({
+            return {
                 "success": True,
                 "message": "Entry created successfully",
                 "entry_title": entry_title     
                 
-            }), 201
+            }, 201
         except Exception as ex:
             ic(ex)
-            traceback.print_exc()
+            
             if "db" in locals(): db.rollback()
             return {"error": str(ex)}, 500
         finally:
-           
+            
             if "cursor" in locals(): cursor.close()
             if "db" in locals(): db.close()
+
+    
 
 
 
@@ -206,46 +218,43 @@ def create_entries(slug = ""):
 @wiki.get('/api/get-categories/<slug>')
 def get_categories(slug = ""):
     name = slug.replace("-", " ")
-    user = session.get("user", "")
-    user = "true"
-    if user:
+    
+    try:
+        if not name:
+            raise Exception("no wiki found", 400)
+        db,cursor = dnd.db()
+        q="SELECT * FROM wiki_overview WHERE wiki_name = %s"
+        cursor.execute(q, (name,))
         
-        try:
-            if not name:
-                raise Exception("no wiki found", 400)
-            db,cursor = dnd.db()
-            q="SELECT * FROM wiki_overview WHERE wiki_name = %s"
-            cursor.execute(q, (name,))
-            
-            rows = cursor.fetchall()
-            ic(slug, name, rows)
+        rows = cursor.fetchall()
+        ic(slug, name, rows)
 
-            if not rows:
-                return {"error": "Wiki not found"}, 404
+        if not rows:
+            return {"error": "Wiki not found"}, 404
 
-            categories = {}
-            for row in rows:
-                if row["category_pk"] is None:
-                    continue  # verden uden kategorier
+        categories = {}
+        for row in rows:
+            if row["category_pk"] is None:
+                continue  # verden uden kategorier
 
-                cat = categories.setdefault(
-                    row["category_pk"],
-                    {"id": row["category_pk"], "name": row["category_name"], "entries": []},
+            cat = categories.setdefault(
+                row["category_pk"],
+                {"id": row["category_pk"], "name": row["category_name"], "entries": []},
+            )
+
+            if row["entry_pk"] is not None:  # kategori uden entries
+                cat["entries"].append(
+                    {"id": row["entry_pk"], "name": row["entry_name"]}
                 )
+        return list(categories.values()), 200
+            
+    except Exception as ex:
+        ic(ex)
+        return {"error": str(ex)}, 500
 
-                if row["entry_pk"] is not None:  # kategori uden entries
-                    cat["entries"].append(
-                        {"id": row["entry_pk"], "name": row["entry_name"]}
-                    )
-            return list(categories.values()), 200
-                
-        except Exception as ex:
-            ic(ex)
-            return {"error": str(ex)}, 500
-
-        finally:
-            if "cursor" in locals(): cursor.close()
-            if "db" in locals(): db.close()
+    finally:
+        if "cursor" in locals(): cursor.close()
+        if "db" in locals(): db.close()
 
 
 
@@ -385,8 +394,10 @@ def delete_entry(slug):
 
 @wiki.route("/api/edit-wiki-world/<slug>", methods=["Patch"])
 def edit_wiki_world(slug):
+    user = session.get("user")
     try:
-          
+        user_pk = user["user_pk"]
+
         data = request.get_json(silent=True) or {}
 
         edited_categories = data.get("editedCategories")
