@@ -2,9 +2,9 @@ from flask import Blueprint, request, session, jsonify, send_from_directory
 from icecream import ic
 
 import dnd
-import traceback, os, uuid, json
+import  json
 
-from routes import validate as v
+import validate as v
 
 character = Blueprint('character', __name__)
 

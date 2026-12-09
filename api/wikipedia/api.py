@@ -4,8 +4,8 @@ from icecream import ic
 import dnd
 import traceback, os, uuid, json
 
-from routes import wikipedia_helpers as wh
-from routes import validate as v
+from wikipedia import wikipedia_helpers as wh
+import validate as v
 
 wiki = Blueprint('wiki', __name__)
 

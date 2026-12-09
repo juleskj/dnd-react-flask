@@ -12,9 +12,9 @@ load_dotenv()
 from users.api import users
 from campaigns.api import campaigns
 from sessions.api import sessions
+from wikipedia.api import wiki
+from character.api import character
 
-from routes.wikipedia import wiki
-from routes.character_sheet import character
 
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -26,6 +26,7 @@ if __name__ == '__main__':
 app.secret_key = os.getenv("SECRET_KEY")
 
 app.register_blueprint(wiki)
+app.register_blueprint(character)
 app.register_blueprint(users, url_prefix="/api")
 app.register_blueprint(campaigns, url_prefix="/api")
 app.register_blueprint(sessions, url_prefix="/api")

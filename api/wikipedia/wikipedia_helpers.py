@@ -2,8 +2,8 @@ from flask import Blueprint, request, session, jsonify
 from icecream import ic
 
 import dnd
-import os, base64, uuid, json, re
-from routes import validate as v
+import os, base64, uuid
+import validate as v
 
 
 
