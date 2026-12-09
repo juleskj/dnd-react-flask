@@ -100,13 +100,28 @@ def create_entries(slug = ""):
 
             db,cursor = dnd.db()
 
-            q="SELECT * FROM `entry_full` WHERE `entry_name` = %s"
+            q= """
+                SELECT
+                    e.*,
+                    c.category_pk AS category_id,
+                    c.category_name AS category_name
+                FROM entry_full e
+                LEFT JOIN wiki_categories c
+                    ON e.category_fk = c.category_pk
+                WHERE e.entry_name = %s
+            """
+
             cursor.execute(q,(name,))
             entry_data = cursor.fetchone()
 
             if entry_data:
                 for key in ("details", "context", "blocks"):
                     entry_data[key] = json.loads(entry_data[key] or "[]")
+
+                entry_data["category"] = {
+                    "id": entry_data.pop("category_id"),
+                    "name": entry_data.pop("category_name")
+                }
                         
             return {
                 "success": True,
@@ -258,45 +273,109 @@ def get_categories(slug = ""):
 
 
 
-
 @wiki.patch('/api/edit-entry/<entry_pk>')
 def edit_entry(entry_pk):
-    # if not session.get("user"):
-    #     return {"error": "Not logged in"}, 401
 
     data = request.get_json(silent=True) or {}
+
     name = (data.get("entry_name") or "").strip()
+    category_name = v.validate_text(data.get("category_name", "")).strip()
+    category_is_new = data.get("category_is_new", False)
+
+    if isinstance(category_is_new, str):
+        category_is_new = category_is_new.lower() == "true"
+
     lists = [data.get(key) for key in ("blocks", "details", "context")]
 
     if not name or not all(isinstance(item, list) for item in lists):
         return {"error": "Invalid data"}, 400
+
+    if not category_name:
+        return {
+            "error": "Missing category",
+            "message": "Please select a category before saving."
+        }, 400
+
     blocks, details, context = lists
 
-    
     try:
         db, cursor = dnd.db()
         db.start_transaction()
 
-        cursor.execute("SELECT entry_pk FROM wiki_entries WHERE entry_pk = %s", (entry_pk,))
-        if not cursor.fetchone():
+        # Find entry and its wiki
+        cursor.execute("""
+            SELECT w.wiki_name
+            FROM wiki_entries e
+            JOIN wiki_categories c ON e.category_fk = c.category_pk
+            JOIN wikipedia w ON c.wiki_fk = w.wiki_pk
+            WHERE e.entry_pk = %s
+        """, (entry_pk,))
+
+        entry_row = cursor.fetchone()
+
+        if not entry_row:
+            db.rollback()
             return {"error": "Entry not found"}, 404
 
-        cursor.execute("UPDATE wiki_entries SET entry_name = %s WHERE entry_pk = %s",
-                       (name, entry_pk))
+        wiki_name = entry_row["wiki_name"]
 
+        # Get existing category or create a new one
+        category_pk = wh.create_of_get_category(
+            category_is_new,
+            cursor,
+            wiki_name,
+            category_name
+        )
+
+        # update entry category
         cursor.execute(
-            "SELECT block_content FROM wiki_blocks WHERE entry_fk = %s AND block_type = 'image'",
-            (entry_pk,))
+            """
+            UPDATE wiki_entries
+            SET category_fk = %s
+            WHERE entry_pk = %s
+            """,
+            (category_pk, entry_pk)
+        )
+
+        # Update entry name
+        cursor.execute(
+            "UPDATE wiki_entries SET entry_name = %s WHERE entry_pk = %s",
+            (name, entry_pk)
+        )
+
+        # Get old images
+        cursor.execute(
+            """
+            SELECT block_content
+            FROM wiki_blocks
+            WHERE entry_fk = %s AND block_type = 'image'
+            """,
+            (entry_pk,)
+        )
+
         old_images = {row["block_content"] for row in cursor.fetchall()}
 
-        # Replace the old rows with what's in the draft
-        cursor.execute("DELETE FROM wiki_blocks WHERE entry_fk = %s", (entry_pk,))
-        cursor.execute("DELETE FROM entry_details WHERE entry_fk = %s", (entry_pk,))
-        cursor.execute("DELETE FROM entry_context WHERE source_entry_fk = %s", (entry_pk,))
+        # Delete old blocks, details and context
+        cursor.execute(
+            "DELETE FROM wiki_blocks WHERE entry_fk = %s",
+            (entry_pk,)
+        )
 
+        cursor.execute(
+            "DELETE FROM entry_details WHERE entry_fk = %s",
+            (entry_pk,)
+        )
+
+        cursor.execute(
+            "DELETE FROM entry_context WHERE source_entry_fk = %s",
+            (entry_pk,)
+        )
+
+        # save blocks
         saved_blocks = []
 
         for order, block in enumerate(blocks):
+
             block_content = block.get("content", "")
 
             if block["type"] == "text":
@@ -306,50 +385,97 @@ def edit_entry(entry_pk):
                 block_content = wh.save_block_image(block_content)
 
             block_pk = uuid.uuid4().hex
+
             cursor.execute(
-                """INSERT INTO wiki_blocks
+                """
+                INSERT INTO wiki_blocks
                 (block_pk, entry_fk, block_type, block_content, block_order)
-                VALUES (%s, %s, %s, %s, %s)""",
-                (block_pk, entry_pk, block["type"], block_content, order))
+                VALUES (%s, %s, %s, %s, %s)
+                """,
+                (block_pk, entry_pk, block["type"], block_content, order)
+            )
 
-            saved_blocks.append({"block_pk": block_pk, "type": block["type"],
-                                "content": block_content, "order": order})
+            saved_blocks.append({
+                "block_pk": block_pk,
+                "type": block["type"],
+                "content": block_content,
+                "order": order
+            })
 
+        # save detail list
         for detail in details:
-            cursor.execute(
-                """INSERT INTO entry_details
-                   (detail_pk, entry_fk, detail_title, detail_value)
-                   VALUES (%s, %s, %s, %s)""",
-                (uuid.uuid4().hex, entry_pk, detail["title"], detail["value"]))
 
-        for target_pk in {link["entry_pk"] for link in context}:
+            detail_title = (detail.get("title") or "").strip()
+            detail_value = (detail.get("value") or "").strip()
+
+            if not detail_title or not detail_value:
+                raise ValueError("Detail title and value are required")
+
             cursor.execute(
-                "INSERT INTO entry_context (source_entry_fk, target_entry_fk) VALUES (%s, %s)",
-                (entry_pk, target_pk))
+                """
+                INSERT INTO entry_details
+                (detail_pk, entry_fk, detail_title, detail_value)
+                VALUES (%s, %s, %s, %s)
+                """,
+                (
+                    uuid.uuid4().hex,
+                    entry_pk,
+                    detail_title,
+                    detail_value
+                )
+            )
+
+        # save context links to db
+        for target_pk in {link["entry_pk"] for link in context}:
+
+            cursor.execute(
+                """
+                INSERT INTO entry_context
+                (source_entry_fk, target_entry_fk)
+                VALUES (%s, %s)
+                """,
+                (entry_pk, target_pk)
+            )
 
         db.commit()
 
-
-        new_images = {b["content"] for b in saved_blocks if b["type"] == "image"}
+        # delete unused images
+        new_images = {
+            b["content"]
+            for b in saved_blocks
+            if b["type"] == "image"
+        }
 
         for filename in old_images - new_images:
+
             cursor.execute(
-                "SELECT 1 FROM wiki_blocks WHERE block_content = %s LIMIT 1",
-                (filename,))
+                """
+                SELECT 1
+                FROM wiki_blocks
+                WHERE block_content = %s
+                LIMIT 1
+                """,
+                (filename,)
+            )
+
             if filename and not cursor.fetchone():
                 wh.delete_block_image(filename)
 
-        return {"success": True, "blocks": saved_blocks}, 200
+        return {
+            "success": True,
+            "blocks": saved_blocks
+        }, 200
 
     except Exception as ex:
         ic(ex)
+
         if "db" in locals(): db.rollback()
+
         return {"error": "Could not save entry"}, 500
 
     finally:
-        if "cursor" in locals(): cursor.close()
+        if "cursor" in locals():cursor.close()
         if "db" in locals(): db.close()
-
 
 
 @wiki.delete('/api/delete-entry/<slug>')
@@ -404,10 +530,22 @@ def edit_wiki_world(slug):
         new_title = v.validate_text(data.get("newTitle", "")).replace("-", " ")
 
         if not isinstance(edited_categories, list):
-            return {"error": "Invalid categories"}, 400
+            return {"error": "Invalid categories","message": "We couldn't save your changes because the category information is missing or incorrect. "}, 400
+
+        if any(
+            not isinstance(category, dict)
+            or not isinstance(category.get("name"), str)
+            or len(category["name"].strip()) < 2
+            for category in edited_categories
+        ):
+            return {
+                "error": "Invalid category name",
+                "message": "Every category needs a name of at least 2 characters."
+            }, 400
+
 
         if not new_title:
-            return {"error": "Title cannot be empty"}, 400
+            return {"error": "Title cannot be empty","message":"title need to be atleast 2 characters"}, 400
 
         wiki_name = slug.replace("-", " ")
 
@@ -504,12 +642,12 @@ def delete_wiki_world(worldSlug):
         db.commit()
 
 
-        return {"success": "wolrd deleted"}, 200
+        return {"success": "world has ben deleted"}, 200
     except Exception as ex:
             ic(ex)
             if "db" in locals(): db.rollback()
             
-            return {"error": "Could not delete world"}, 500
+            return {"error": "something went wrong", "message": "internal error"}, 500
     finally:
         if "db" in locals(): db.close()
         if "cursor" in locals(): cursor.close()

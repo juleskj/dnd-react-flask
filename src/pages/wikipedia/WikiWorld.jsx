@@ -9,11 +9,13 @@ import AddButton from "../../components/AddButton";
 import EditButton from "../../components/EditButton";
 import Button from "../../components/Button";
 import SaveAndCancelBtn from "../../components/wiki/SaveAndCancelBtn";
+import Toast from "../../components/Toast";
 
 import useFetch from "../../utils/useFetch";
 import fromSlug from "../../utils/FromSlug";
 import toSlug from "../../utils/ToSlug";
 import ConfirmDelete from "../../components/ConfirmDelete";
+import InputField from "../../components/InputField";
 
 function WikiWorld() {
   const { slug } = useParams();
@@ -31,9 +33,24 @@ function WikiWorld() {
   const [deleteText, setDeleteText] = useState("");
   const [deleteHandle, setDeleteHandle] = useState(null);
 
+  const [showToast, setShowToast] = useState(false);
+  const [toast, setToast] = useState({
+    state: "success",
+    toastHeader: "",
+    toastMessage: "",
+  });
+
+  const handleShow = () => {
+    setShowToast(true);
+
+    setTimeout(() => {
+      setShowToast(false);
+    }, 5000);
+  };
+
   // start the edeting
   function startEdit() {
-    setDraftTitle(worldSlug);
+    setDraftTitle(fromSlug(worldSlug));
     setDraftCategories(structuredClone(wikiCategories));
     console.log(setDraftCategories[0]);
     setIsEditing(true);
@@ -58,7 +75,6 @@ function WikiWorld() {
   async function handleDelete() {
     setIsOpen(false);
     setDeleteHandle(null);
-    alert("world now deleted");
 
     try {
       const response = await fetch(
@@ -142,11 +158,11 @@ function WikiWorld() {
         },
       );
 
-      if (!response.ok) {
-        throw new Error("faild to save categories");
-      }
-
       const data = await response.json();
+
+      if (!response.ok) {
+        throw data;
+      }
 
       console.log(data);
 
@@ -154,15 +170,27 @@ function WikiWorld() {
         navigate(`/wiki/${toSlug(data.newTitle)}`, { replace: true });
       }
 
-      // Only update original state after successful response
+      // update original state after successful response
       setWikiCategories(categoriesToSave);
       setDraftCategories([]);
       setDraftTitle("");
       setIsEditing(false);
+
+      setToast({
+        state: "success",
+        toastHeader: "world changes has been saved",
+        toastMessage: "your world has succsesfully been saved",
+      });
     } catch (error) {
       console.error(error);
-      alert("Could not save changes.");
+
+      setToast({
+        state: "error",
+        toastHeader: error.error,
+        toastMessage: error.message,
+      });
     }
+    handleShow();
   }
 
   // fetch the data
@@ -190,6 +218,13 @@ function WikiWorld() {
         deleteText={deleteText}
         setIsOpen={setIsOpen}
       ></ConfirmDelete>
+      <Toast
+        state={toast.state}
+        toastMessage={toast.toastMessage && toast.toastMessage}
+        toastHeader={toast.toastHeader}
+        showToast={showToast}
+      ></Toast>
+
       <div
         className={`${isEditing ? "flex flex-col" : "lg:grid lg:grid-cols-2"} `}
       >
@@ -203,6 +238,25 @@ function WikiWorld() {
         )}
       </div>
       <div className=" flex flex-col  lg:*:max-w-[40vw] gap-4">
+        {isEditing && (
+          <div className="flex flex-col gap-2">
+            <InputField
+              inputName="new-categori"
+              labelText="Wiki name"
+              inputRequirements="World name cannot be empty and can only be 50 character"
+              required
+              minlength={1}
+              maxlength={50}
+              type="text"
+              iDhtmlFor="new_categori"
+              placeholder="Enter wiki name..."
+              value={fromSlug(draftTitle)}
+              onChange={(e) => setDraftTitle(e.target.value)}
+              color="dark"
+            />
+          </div>
+        )}
+
         {!isEditing && (
           <AddButton
             link="true"

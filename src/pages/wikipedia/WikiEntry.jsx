@@ -13,6 +13,7 @@ import AddWikiBlock from "../../components/wiki/AddWikiBlock";
 import Toast from "../../components/Toast";
 import ConfirmDelete from "../../components/ConfirmDelete";
 import SaveAndCancelBtn from "../../components/wiki/SaveAndCancelBtn";
+import AddWikiCategori from "../../components/wiki/AddWikiCategori";
 
 import fromSlug from "../../utils/FromSlug";
 import toSlug from "../../utils/ToSlug";
@@ -91,6 +92,22 @@ function WikiEntry() {
     setIsEditing(true);
   }
 
+  function startEdit() {
+    setDraft({
+      ...entry,
+      category: entry.category
+        ? {
+            id: entry.category.id,
+            name: entry.category.name,
+            isNew: false,
+          }
+        : null,
+    });
+
+    setImageFiles({});
+    setIsEditing(true);
+  }
+
   function cancelEdit() {
     setDraft(null);
     setImageFiles({});
@@ -124,6 +141,9 @@ function WikiEntry() {
             blocks,
             details: draft.details ?? [],
             context: draft.context ?? [],
+            category_name: draft.category.name,
+            category_is_new: draft.category.isNew,
+            blocks,
           }),
         },
       );
@@ -232,6 +252,13 @@ function WikiEntry() {
         )}
 
         <section className="flex flex-col items-stretch gap-5 [&_p]:max-w-[65ch]  relative mb-8 mb:mb-0 lg:mb-0 ">
+          {isEditing && (
+            <AddWikiCategori
+              categories={categories}
+              category={draft.category}
+              onChange={(category) => updateDraft("category", category)}
+            />
+          )}
           {isEditing && (
             <InputField
               type="text"

@@ -25,6 +25,8 @@ function WikiCategory({
             required="true"
             value={title}
             color="dark"
+            labelText="Category name"
+            maxlength={50}
             onChange={(e) => updateDraft(id, "name", e.target.value)}
           ></InputField>
           <button
