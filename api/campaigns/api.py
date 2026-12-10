@@ -88,6 +88,7 @@ def create_campaign():
 
         return {"message": "Campaign created successfully"}, 201
     except Exception as ex:
+        ic(ex)
         if "db" in locals():
             db.rollback()
         if len(ex.args) > 1 and ex.args[1] == 400:
