@@ -11,14 +11,18 @@ import SpellsComp from "../../components/character-sheet/SpellsComp";
 
 import { useParams } from "react-router";
 import { ABILITIES, useCharacter } from "../../utils/useCharacter";
-
+import { useState } from "react";
 import { getProficiencyBonus, formatBonus } from "../../utils/Cals";
 
 import YouDied from "../../components/character-sheet/YouDied";
 import Stabilized from "../../components/character-sheet/Stabilized";
+import EditButton from "../../components/EditButton";
+import Button from "../../components/Button";
+import SaveStatusComp from "../../components/SaveStatusComp";
 
 function Character() {
-  const { slug } = useParams();
+  const { characterPk } = useParams();
+
   const {
     character: c,
     setField,
@@ -34,7 +38,10 @@ function Character() {
     addSpell,
     changeSpell,
     removeSpell,
-  } = useCharacter(slug);
+    saveStatus,
+  } = useCharacter(characterPk);
+
+  console.log("Character data:", characterPk);
 
   const isDead = c.deathSaves.failures.every(Boolean);
   const isStable = !isDead && c.deathSaves.successes.every(Boolean);
@@ -46,8 +53,83 @@ function Character() {
     setField("level", value === "" ? "" : Math.min(20, Number(value)));
   };
 
+  async function onDelete() {
+    console.log("Delete character with pk:", characterPk);
+    try {
+      const response = await fetch(
+        `/api/delete-character-sheet/${characterPk}`,
+        {
+          method: "DELETE",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            characterPk: characterPk,
+          }),
+        },
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "Failed to create wiki");
+      }
+
+      if (response.ok) {
+        return (window.location.href = "/character");
+      }
+    } catch (error) {
+      console.error("Error deleting character:", error);
+    }
+  }
+
+  function handleOpen() {
+    setIsOpen(true);
+  }
+  const [isOpen, setIsOpen] = useState(false);
+
   return (
     <MainLayout headerTitle={c.name} color="teal" css="grid gap-2">
+      <EditButton
+        editOption={false}
+        side="right"
+        onDelete={handleOpen}
+      ></EditButton>
+      <SaveStatusComp
+        saveStatus={saveStatus}
+        saveText="Character has been saved"
+      ></SaveStatusComp>
+
+      {isOpen && (
+        <div
+          className="text-center grid place-content-center gap-2 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2
+       bg-red-200 text-red-800  w-160 rounded-[10px] border-2 border-red-800 z-50 py-10"
+        >
+          <h2 className="text-5xl! py-3 first-letter:uppercase">Warning!!!</h2>
+          <p className="text-2xl! first-letter:uppercase">
+            are you sure you want to delete this character?
+          </p>
+          <p className="text-3xl! underline first-letter:uppercase">
+            this action cannot be undone.
+          </p>
+          <div className="flex gap-4 justify-center pt-6">
+            <Button
+              color="red"
+              buttonText="Delete Character"
+              onClick={() => onDelete()}
+              aria-label="Open menu"
+              aria-expanded={isOpen}
+            ></Button>
+            <Button
+              onClick={() => setIsOpen(false)}
+              aria-label="Open menu"
+              aria-expanded={isOpen}
+              color="whiteRed"
+              buttonText="Cancel"
+            ></Button>
+          </div>
+        </div>
+      )}
       <section className=" flex flex-col lg:grid lg:grid-rows-[auto_auto] lg:grid-cols-[1fr_auto] gap-4 lg:p-4 lg:bg-main-100/60 lg:rounded-[10px] lg:*:bg-light-100 *:rounded-[10px]  *:bg-main-100/30 *:p-2   lg:*:border-2 lg:*:border-main-300 lg:*:p-2">
         <div className=" lg:grid lg:grid-cols-2 col-span-3 py-4 lg:py-0">
           {/* character name */}
@@ -151,7 +233,7 @@ function Character() {
           />
         </section>
 
-        <artile className="grid gap-2 md:grid-cols-2 md:col-span-2 lg:grid-cols-2 lg:col-span-2">
+        <article className="grid gap-2 md:grid-cols-2 md:col-span-2 lg:grid-cols-2 lg:col-span-2">
           <LinedTextarea
             label="personality trait"
             value={c.personality.traits}
@@ -172,7 +254,7 @@ function Character() {
             value={c.personality.flaws}
             setValue={(v) => setIn("personality", "flaws", v)}
           />
-        </artile>
+        </article>
       </section>
 
       {/* appearance section*/}

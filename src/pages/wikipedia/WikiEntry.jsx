@@ -1,44 +1,44 @@
-import { useParams, Link, useNavigate } from "react-router";
+import { useParams, useNavigate } from "react-router";
 import { useEffect, useState } from "react";
 import MainLayout from "../../layouts/MainLayout";
 
 import Breadcrumb from "../../components/navigation/BreadCrumb";
 import EditButton from "../../components/EditButton";
-import Button from "../../components/Button";
+
 import EntryDetailList from "../../components/wiki/EntryDetailList";
 import useScrollDirection from "../../utils/UseScrollDirection";
 import ContextLinkWrapper from "../../components/wiki/ContextLinkWrapper";
 import InputField from "../../components/InputField";
 import AddWikiBlock from "../../components/wiki/AddWikiBlock";
 import Toast from "../../components/Toast";
+import ConfirmDelete from "../../components/ConfirmDelete";
+import SaveAndCancelBtn from "../../components/wiki/SaveAndCancelBtn";
+import AddWikiCategori from "../../components/wiki/AddWikiCategori";
 
 import fromSlug from "../../utils/FromSlug";
 import toSlug from "../../utils/ToSlug";
 import toDataUrl from "../../utils/ToDataUrl";
+import useFetch from "../../utils/useFetch";
 
 function WikiEntry() {
   const { entry: entrySlug, slug } = useParams();
   const navigate = useNavigate();
 
-  const scrollDirection = useScrollDirection();
-
   const [isEditing, setIsEditing] = useState(false);
   const [draft, setDraft] = useState(null);
-
   const [imageFiles, setImageFiles] = useState({});
-
   const [entry, setEntry] = useState(null);
   const [categories, setCategories] = useState([]);
 
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-
+  const [isOpen, setIsOpen] = useState(false);
   const [showToast, setShowToast] = useState(false);
   const [toast, setToast] = useState({
     state: "success",
     toastHeader: "",
     toastMessage: "",
   });
+
+  const scrollDirection = useScrollDirection();
 
   const handleShow = () => {
     setShowToast(true);
@@ -48,65 +48,62 @@ function WikiEntry() {
     }, 5000);
   };
 
-  // get the entry data
+  // get entries
+  const {
+    data: entryData,
+    loading: entryLoading,
+    error: entryError,
+  } = useFetch(`/api/create-entries/${encodeURIComponent(entrySlug)}`);
+
+  // get category data
+  const {
+    data: categoryData,
+    loading: categoryLoading,
+    error: categoryError,
+  } = useFetch(`/api/get-categories/${encodeURIComponent(slug)}`);
+
   useEffect(() => {
-    const controller = new AbortController();
-    setLoading(true);
-    setError(null);
-    setIsEditing(false);
+    if (entryData) {
+      setEntry(entryData.entry);
+    }
+  }, [entryData]);
 
-    fetch(`/api/create-entries/${encodeURIComponent(entrySlug)}`, {
-      signal: controller.signal,
-    })
-      .then((res) => {
-        if (res.status === 404) throw new Error("Entry not found");
-        if (!res.ok) throw new Error("Failed to fetch entry");
-        return res.json();
-      })
-      .then((data) => {
-        setEntry(data.entry);
-        console.log(data.entry);
-      })
-      .catch((err) => {
-        if (err.name === "AbortError") return;
-        console.error(err);
-        setError(err.message);
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
-      });
+  useEffect(() => {
+    if (categoryData) {
+      setCategories(categoryData);
+    }
+  }, [categoryData]);
 
-    return () => controller.abort();
-  }, [entrySlug]);
+  if (entryError) return <p>{entryError}</p>;
+  if (categoryError) return <p>{categoryError}</p>;
+
+  if (entryLoading || categoryLoading) return null;
+
+  if (!entry) return <p>Entry not found</p>;
 
   // get the categories for the context list
-  useEffect(() => {
-    const controller = new AbortController();
-
-    fetch(`/api/get-categories/${encodeURIComponent(slug)}`, {
-      signal: controller.signal,
-    })
-      .then((res) => {
-        if (!res.ok) throw new Error("Failed to fetch categories");
-        return res.json();
-      })
-      .then((data) => setCategories(data))
-      .catch((err) => {
-        if (err.name !== "AbortError") console.error(err);
-      });
-
-    return () => controller.abort();
-  }, [slug]);
 
   const isCurrentEntry =
     entry?.entry_name && toSlug(entry.entry_name) === entrySlug;
 
-  if (error) return <p>{error}</p>;
-  if (loading && !isCurrentEntry) return null;
-  if (!entry) return <p>Entry not found</p>;
-
   function startEdit() {
     setDraft(entry);
+    setImageFiles({});
+    setIsEditing(true);
+  }
+
+  function startEdit() {
+    setDraft({
+      ...entry,
+      category: entry.category
+        ? {
+            id: entry.category.id,
+            name: entry.category.name,
+            isNew: false,
+          }
+        : null,
+    });
+
     setImageFiles({});
     setIsEditing(true);
   }
@@ -144,17 +141,21 @@ function WikiEntry() {
             blocks,
             details: draft.details ?? [],
             context: draft.context ?? [],
+            category_name: draft.category.name,
+            category_is_new: draft.category.isNew,
+            blocks,
           }),
         },
       );
 
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Failed to save entry");
+      const currentEntry = await response.json();
+      if (!response.ok)
+        throw new Error(currentEntry.error || "Failed to save entry");
 
       const newName = draft.entry_name.trim();
       const newSlug = toSlug(newName);
 
-      setEntry({ ...draft, entry_name: newName, blocks: data.blocks });
+      setEntry({ ...draft, entry_name: newName, blocks: currentEntry.blocks });
       setImageFiles({});
       setIsEditing(false);
 
@@ -193,81 +194,119 @@ function WikiEntry() {
     setDraft((prev) => ({ ...prev, [field]: value }));
   }
 
-  const data = isEditing ? draft : entry;
+  const currentEntry = isEditing ? draft : entry;
+
+  async function onDelete() {
+    try {
+      const response = await fetch(
+        `/api/delete-entry/${encodeURIComponent(entry.entry_pk)}`,
+        {
+          method: "DELETE",
+          headers: {
+            "Content-Type": "application/json",
+          },
+        },
+      );
+
+      const currentEntry = await response.json();
+
+      if (!response.ok || !currentEntry.success) {
+        throw new Error(currentEntry.error || "Failed to delete entry");
+      }
+
+      return (window.location.href = `/wiki/${slug}`);
+    } catch (error) {
+      console.error(error);
+      setToast({
+        state: "error",
+        toastHeader: "Something went wrong",
+        toastMessage: "failed to delete entry",
+      });
+    }
+  }
+  function handleOpen() {
+    setIsOpen(true);
+  }
 
   return (
-    <MainLayout
-      headerTitle={fromSlug(entrySlug)}
-      color="teal"
-      css="lg:grid lg:grid-cols-2 lg:items-start lg:gap-16 md:gap-8 "
-    >
+    <MainLayout headerTitle={fromSlug(entrySlug)} color="teal" css="  ">
       <Toast
         state={toast.state}
         toastMessage={toast.toastMessage && toast.toastMessage}
         toastHeader={toast.toastHeader}
         showToast={showToast}
       ></Toast>
-      <section className="flex flex-col items-stretch gap-5 [&_p]:max-w-[65ch]  relative mb-8 mb:mb-0 lg:mb-0">
-        <Breadcrumb></Breadcrumb>
-        {isEditing ? (
-          <div className="grid grid-cols-2  gap-2">
-            <Button
-              buttonText="save changes"
-              buttonType="button"
-              onClick={saveEdit}
-              center={false}
-            />
-            <Button
-              buttonText="cancel"
-              center={false}
-              buttonType="button"
-              onClick={cancelEdit}
-            />
+      <ConfirmDelete
+        isOpen={isOpen}
+        deleteText="are you sure you want to delete this entry"
+        onDelete={onDelete}
+        setIsOpen={setIsOpen}
+      ></ConfirmDelete>
+      <Breadcrumb></Breadcrumb>
+
+      <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-4 md:gap-4 lg:border-2 lg:border-main-300 lg:p-4 lg:rounded-[10px]">
+        {!isEditing && (
+          <div className="col-span-2 row-start-1 row-end-2 ">
+            <EditButton onEdit={startEdit} onDelete={handleOpen} />
           </div>
-        ) : (
-          <EditButton onEdit={startEdit} />
-        )}
-        {isEditing && (
-          <InputField
-            type="text"
-            placeholder="create a title"
-            iDhtmlFor="entry-title"
-            inputName="entry_title"
-            labelText=" Entry title"
-            required={true}
-            color="dark"
-            value={draft.entry_name}
-            onChange={(e) => updateDraft("entry_name", e.target.value)}
-          ></InputField>
         )}
 
-        <AddWikiBlock
-          editing={isEditing}
-          blocks={data.blocks}
-          onChange={(blocks) => updateDraft("blocks", blocks)}
-          imageFiles={imageFiles}
-          setImageFiles={setImageFiles}
-        />
+        <section className="flex flex-col items-stretch gap-5 [&_p]:max-w-[65ch]  relative mb-8 mb:mb-0 lg:mb-0 ">
+          {isEditing && (
+            <AddWikiCategori
+              categories={categories}
+              category={draft.category}
+              onChange={(category) => updateDraft("category", category)}
+            />
+          )}
+          {isEditing && (
+            <InputField
+              type="text"
+              placeholder="create a title"
+              iDhtmlFor="entry-title"
+              inputName="entry_title"
+              labelText=" Entry title"
+              required={true}
+              color="dark"
+              value={draft.entry_name}
+              onChange={(e) => updateDraft("entry_name", e.target.value)}
+            ></InputField>
+          )}
 
-        <EntryDetailList
-          editing={isEditing}
-          details={data.details}
-          onChange={(details) => updateDraft("details", details)}
-        />
-      </section>
+          <AddWikiBlock
+            editing={isEditing}
+            blocks={currentEntry.blocks}
+            onChange={(blocks) => updateDraft("blocks", blocks)}
+            imageFiles={imageFiles}
+            setImageFiles={setImageFiles}
+          />
 
-      <section
-        className={`sticky [transition:transform_0.3s_ease-in,0.3s_linear]  ${scrollDirection === "down" ? "top-5" : "top-25"}`}
-      >
-        <ContextLinkWrapper
-          categoriesEntries={categories}
-          editing={isEditing}
-          worldSlug={slug}
-          currentSlug={entrySlug}
-          contextLinks={data.context}
-          onChange={(context) => updateDraft("context", context)}
-        ></ContextLinkWrapper>
-      </section>
+          <EntryDetailList
+            editing={isEditing}
+            details={currentEntry.details}
+            onChange={(details) => updateDraft("details", details)}
+          />
+        </section>
+
+        <section
+          className={`sticky [transition:transform_0.3s_ease-in,0.3s_linear]  ${scrollDirection === "down" ? "top-5" : "top-25"}`}
+        >
+          <ContextLinkWrapper
+            categoriesEntries={categories}
+            editing={isEditing}
+            worldSlug={slug}
+            currentSlug={entrySlug}
+            contextLinks={currentEntry.context}
+            onChange={(context) => updateDraft("context", context)}
+          ></ContextLinkWrapper>
+        </section>
+
+        <SaveAndCancelBtn
+          isEditing={isEditing}
+          onclickSave={saveEdit}
+          onclickCancle={cancelEdit}
+        ></SaveAndCancelBtn>
+      </div>
     </MainLayout>
   );
 }

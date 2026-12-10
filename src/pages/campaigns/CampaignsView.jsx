@@ -41,7 +41,13 @@ function Campaigns() {
 
   return (
     <MainLayout headerTitle="Campaigns" color="teal">
-      {!loading && isDM && <AddWikiBtn btnText="Create new campaign" onAdd={addCampaign} api="create-campaign" />}
+      {!loading && isDM && (
+        <AddWikiBtn
+          btnText="Create new campaign"
+          onAdd={addCampaign}
+          api="create-campaign"
+        />
+      )}
       <section className="grid md:grid-cols-2 gap-y-4 gap-x-8 my-8">
         {campaigns.length > 0 ? (
           campaigns.map((campaign) => (

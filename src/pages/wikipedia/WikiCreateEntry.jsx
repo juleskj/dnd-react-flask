@@ -1,20 +1,19 @@
 import MainLayout from "../../layouts/MainLayout";
-import Breadcrumb from "../../components/navigation/BreadCrumb";
-
-import ContextLinkWrapper from "../../components/wiki/ContextLinkWrapper";
-
-import useScrollDirection from "../../utils/UseScrollDirection";
-import EntryDetailList from "../../components/wiki/EntryDetailList";
-import { useParams } from "react-router";
 
 import { useState, useEffect } from "react";
+import { useParams } from "react-router";
+
+import Breadcrumb from "../../components/navigation/BreadCrumb";
+import ContextLinkWrapper from "../../components/wiki/ContextLinkWrapper";
+import EntryDetailList from "../../components/wiki/EntryDetailList";
 import InputField from "../../components/InputField";
 import AddWikiCategori from "../../components/wiki/AddWikiCategori";
-
 import AddWikiBlock from "../../components/wiki/AddWikiBlock";
-import Button from "../../components/Button";
-import fromSlug from "../../utils/FromSlug";
+import Toast from "../../components/Toast";
+import SaveAndCancelBtn from "../../components/wiki/SaveAndCancelBtn";
+
 import toDataUrl from "../../utils/ToDataUrl";
+import useScrollDirection from "../../utils/UseScrollDirection";
 
 const newBlock = crypto.randomUUID().replaceAll("-", "");
 
@@ -44,6 +43,22 @@ function WikiCreateEntry() {
       return ENTRY_DATA;
     }
   });
+
+  const [showToast, setShowToast] = useState(false);
+  const [toast, setToast] = useState({
+    state: "success",
+    toastHeader: "",
+    toastMessage: "",
+  });
+
+  const handleShow = () => {
+    setShowToast(true);
+
+    setTimeout(() => {
+      setShowToast(false);
+    }, 5000);
+  };
+
   // auto-save the entry
   useEffect(() => {
     localStorage.setItem(entryKey, JSON.stringify(entry));
@@ -96,11 +111,18 @@ function WikiCreateEntry() {
 
       if (data.success) {
         localStorage.removeItem(entryKey);
-        alert("entry created");
+
+        return (window.location.href = `/wiki/${worldSlug}/${data.entry_title}`);
       }
     } catch (err) {
+      setToast({
+        state: "error",
+        toastHeader: "Something went wrong",
+        toastMessage: "failed to save entry",
+      });
       console.error(err);
     }
+    handleShow();
   }
 
   const [categories, setCategories] = useState([]);
@@ -145,6 +167,12 @@ function WikiCreateEntry() {
       color="teal"
       css="lg:grid lg:grid-cols-2 lg:items-start lg:gap-16 md:gap-8 "
     >
+      <Toast
+        state={toast.state}
+        toastMessage={toast.toastMessage && toast.toastMessage}
+        toastHeader={toast.toastHeader}
+        showToast={showToast}
+      ></Toast>
       <section className="flex flex-col gap-6 *:bg-main-100/20 *:p-2 *:m-0 *:rounded-[10px] items-stretch [&_p]:max-w-[65ch]  relative mb-8 mb:mb-0 lg:mb-0">
         <Breadcrumb></Breadcrumb>
         <AddWikiCategori
@@ -188,12 +216,12 @@ function WikiCreateEntry() {
           onChange={(context) => updateField("context", context)}
         />
       </section>
-
-      <Button
-        buttonText="save entry"
-        type="button"
-        onClick={handleSave}
-      ></Button>
+      <SaveAndCancelBtn
+        onclickSave={handleSave}
+        onclickCancle={() => {
+          window.location.href = `/wiki/${worldSlug}`;
+        }}
+      ></SaveAndCancelBtn>
     </MainLayout>
   );
 }
