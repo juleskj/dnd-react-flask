@@ -2,50 +2,38 @@ import { useState, useEffect } from "react";
 import MainLayout from "../../layouts/MainLayout";
 import WikiWorld from "../../components/wiki/WikiWorld";
 import AddWikiBtn from "../../components/wiki/AddWikiBtn";
+import useFetch from "../../utils/useFetch";
 
 function Character() {
   const [characters, setCharacters] = useState([]);
 
+  const { data, loading, error } = useFetch("/api/create-character-view");
+
   useEffect(() => {
-    fetch("/api/create-character-view")
-      .then((res) => {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return res.json();
-      })
-      .then((data) => setCharacters(data.characters))
-      .catch((error) => console.error("Error fetching data:", error));
-  }, []);
-
-  async function addCharacter(title) {
-    const newCharacter = {
-      character_pk: crypto.randomUUID().replaceAll("-", ""),
-      character_name: title,
-    };
-
-    try {
-      const response = await fetch("/api/create-character-view", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ newCharacter }),
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.error || "Failed to create character");
-      }
-
-      setCharacters((prev) => [...prev, newCharacter]);
-    } catch (error) {
-      console.error("Error creating character:", error);
+    if (data) {
+      setCharacters(data.characters);
     }
-  }
-
-  console.log("characters:", characters, characters?.length);
+  }, [data]);
 
   return (
     <MainLayout headerTitle="Character" color="teal">
-      <AddWikiBtn btnText="Create new character" onAdd={addCharacter} />
+      {loading && <p>Loading...</p>}
+
+      {error && <p>Something went wrong.</p>}
+
+      <AddWikiBtn
+        btnText="Create new character"
+        setNewData={setCharacters}
+        createItem={(data) => ({
+          character_pk: data.character_pk,
+          character_name: data.character_name,
+        })}
+        inputName="character_name"
+        api="/api/create-character-view"
+        successHeader="character created"
+        successMessage="your character has succsesfully been created"
+        errorMessage="could not create character"
+      />
       <section
         className="flex flex-col gap-3 flex-1 rounded-[10px] bg-main-100/20
         p-4 mt-4 lg:grid lg:grid-cols-3 lg:auto-rows-min lg:content-start"

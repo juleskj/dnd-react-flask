@@ -53,9 +53,9 @@ function Campaigns() {
           // onAdd={addCampaign}
           inputName="title"
           api="/api/create-campaign"
-          successHeader="world created"
-          successMessage="your world has succsesfully been created"
-          errorMessage="could not create world"
+          successHeader="campaign created"
+          successMessage="your campaign has succsesfully been created"
+          errorMessage="could not create campaign"
         />
       )}
       <section className="grid md:grid-cols-2 gap-y-4 gap-x-8 my-8">

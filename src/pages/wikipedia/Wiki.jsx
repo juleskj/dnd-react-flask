@@ -33,54 +33,6 @@ function Wiki() {
     }
   }, [data]);
 
-  // async function addWorld(title) {
-  //   const trimmedTitle = title.trim();
-
-  //   if (!trimmedTitle) return;
-
-  //   try {
-  //     const response = await fetch("/api/create-wiki", {
-  //       method: "POST",
-  //       headers: {
-  //         "Content-Type": "application/json",
-  //       },
-  //       body: JSON.stringify({
-  //         wiki_title: trimmedTitle,
-  //       }),
-  //     });
-
-  //     const data = await response.json();
-
-  //     console.log(data);
-
-  //     if (!response.ok) {
-  //       throw data;
-  //     }
-
-  //     const newWorld = {
-  //       wiki_pk: data.wiki_pk,
-  //       wiki_name: data.wiki_title,
-  //     };
-
-  //     setToast({
-  //       state: "success",
-  //       toastHeader: "world created",
-  //       toastMessage: "your world has succsesfully been created",
-  //     });
-
-  //     setWorlds((prev) => [...prev, newWorld]);
-  //   } catch (error) {
-  //     setToast({
-  //       state: "error",
-  //       toastHeader: error.error,
-  //       toastMessage: error.message,
-  //     });
-
-  //     console.error("Error creating wiki:", error);
-  //   }
-  //   handleShow();
-  // }
-
   return (
     <MainLayout headerTitle="The wikipedia" color="teal" css="">
       <Toast

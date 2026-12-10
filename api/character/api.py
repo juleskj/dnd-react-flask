@@ -2,7 +2,7 @@ from flask import Blueprint, request, session, jsonify, send_from_directory
 from icecream import ic
 
 import dnd
-import  json, time
+import  json, time, uuid
 
 
 import validate as v
@@ -17,15 +17,13 @@ def create_character_view():
     if request.method == "POST":
         user = session.get("user")
         try:
-
             
             user_pk = user["user_pk"]
 
             data= request.get_json(silent=True) or {}
-            new_char = data.get("newCharacter") or {}
-
-            character_name = v.validate_text(new_char.get("character_name", ""))
-            character_id = v.validate_uuid4_without_dashes(new_char.get("character_pk", ""))
+            
+            character_name = v.validate_text(data.get("character_name", ""))
+            character_id = uuid.uuid4().hex
             epoch_now = int(time.time())
 
             db, cursor = dnd.db()
@@ -34,11 +32,14 @@ def create_character_view():
 
             db.commit()
 
-            return jsonify({
+            return {
                 "success": True,
                 "message": "character sheet created successfully",
+                "character_name":character_name,
+                "character_pk":character_id
+
                   
-            }), 201
+            }, 201
         
         except Exception as ex:
             ic(ex)
