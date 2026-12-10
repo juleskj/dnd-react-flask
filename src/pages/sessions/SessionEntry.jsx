@@ -13,6 +13,7 @@ function SessionEntry() {
   const { campaignSlug, sessionSlug } = useParams();
   const [session, setSession] = useState([]);
   const [isOpen, setIsOpen] = useState(false);
+  const [isCreator, setIsCreator] = useState(false);
   const [playerNote, setPlayerNote] = useState([]);
   const [playerNoteInput, setPlayerNoteInput] = useState("");
   const [participants, setParticipants] = useState([]);
@@ -42,6 +43,7 @@ function SessionEntry() {
         setSession(data.session);
         setParticipants(data.participants);
         setPlayerNote(data.player_note);
+        setIsCreator(data.is_user_creator);
       } catch (error) {
         console.error("Error fetching session:", error);
       }
@@ -160,13 +162,15 @@ function SessionEntry() {
             </span>
             <h1 className="text-5xl!">{session.session_name}</h1>
           </div>
-          <EditButton
-            side="right"
-            onEdit={() => {
-              navigate(`/campaigns/${campaignSlug}/sessions/edit-session?campaign_id=${campaign_pk}&session_id=${session_pk}`);
-            }}
-            onDelete={deleteSession}
-          />
+          {isCreator && (
+            <EditButton
+              side="right"
+              onEdit={() => {
+                navigate(`/campaigns/${campaignSlug}/sessions/edit-session?campaign_id=${campaign_pk}&session_id=${session_pk}`);
+              }}
+              onDelete={deleteSession}
+            />
+          )}
         </header>
         <section>
           <p className="max-w-lg">{session.session_description}</p>

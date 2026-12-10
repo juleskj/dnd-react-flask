@@ -26,7 +26,7 @@ def get_sessions():
         if not dnd.validate_campaign_member(cursor, campaign_pk, user["user_pk"]):
             return {"error": "You are not a campaign member"}, 403
 
-        q = "SELECT * FROM sessions JOIN sessions_in_campaign ON sessions.session_pk = sessions_in_campaign.session_fk WHERE sessions_in_campaign.campaign_fk=%s ORDER BY session_date ASC"
+        q = "SELECT * FROM sessions JOIN sessions_in_campaign ON sessions.session_pk = sessions_in_campaign.session_fk WHERE sessions_in_campaign.campaign_fk=%s ORDER BY session_date DESC"
         params = [request.args.get("campaign_pk")]
 
         if limit is not None:
@@ -88,6 +88,8 @@ def get_session(session_pk):
         if not dnd_session:
             return {"error": "Session not found"}, 404
 
+        is_user_creator = user["user_pk"] == dnd_session["session_user_fk"]
+
         campaign_pk = dnd.get_session_campaign(cursor, session_pk)
 
         if not campaign_pk:
@@ -115,6 +117,7 @@ def get_session(session_pk):
             "participants": participants,
             "player_note": player_note,
             "is_user_participating_in_session": is_user_participating_in_session,
+            "is_user_creator": is_user_creator,
         }, 200
     except Exception as ex:
         ic(ex)
@@ -150,7 +153,7 @@ def create_session(campaign_pk):
         if not dnd.validate_campaign_member(cursor, campaign_pk, user["user_pk"]):
             return {"error": "You are not a campaign member"}, 403
 
-        q = "INSERT INTO sessions VALUES (%s, %s, %s, %s, %s)"
+        q = "INSERT INTO sessions VALUES (%s, %s, %s, %s, %s, %s)"
         cursor.execute(
             q,
             (
@@ -159,6 +162,7 @@ def create_session(campaign_pk):
                 session_date,
                 session_description,
                 session_dm_notes,
+                user["user_pk"],
             ),
         )
         q = "INSERT INTO sessions_in_campaign VALUES (%s, %s)"
