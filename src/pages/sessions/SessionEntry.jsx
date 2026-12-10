@@ -142,7 +142,7 @@ function SessionEntry() {
         <div className="w-40 sm:w-60">
           <AddButton btnText="Copy link invite" icon="copy" onClick={copyLink} />
         </div>
-        {!isParticipating && <JoinButton onClick={participateInSession} />}
+        {!isParticipating && <JoinButton onClick={participateInSession} text="Join session" />}
       </div>
       <section className="grid gap-6 border-solid border-2 rounded-lg p-6">
         <header className="flex justify-between">
@@ -207,12 +207,7 @@ function SessionEntry() {
             </button>
           </form>
         )}
-        <section className="grid md:grid-cols-3 gap-3">
-          <GoToPageCard cardTitle="Sargeras" additionalText="NPC" color="teal" />
-          <GoToPageCard cardTitle="Sargeras" additionalText="NPC" color="teal" />
-          <GoToPageCard cardTitle="Sargeras" additionalText="NPC" color="teal" />
-          <GoToPageCard cardTitle="Sargeras" additionalText="NPC" color="teal" />
-        </section>
+        <section className="grid md:grid-cols-3 gap-3"></section>
         <section>
           <p className="text-lg! font-semibold">Participants:</p>
           {participants.length > 0 && participants.map((participant) => <p key={participant.user_username}>{participant.user_username}</p>)}

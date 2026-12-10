@@ -167,6 +167,8 @@ def create_session(campaign_pk):
         )
         q = "INSERT INTO sessions_in_campaign VALUES (%s, %s)"
         cursor.execute(q, (campaign_pk, session_pk))
+        q = "INSERT INTO participants_in_session VALUES (%s, %s)"
+        cursor.execute(q, (session_pk, user["user_pk"]))
         db.commit()
 
         return {"message": "Session created successfully"}, 201
