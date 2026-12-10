@@ -183,3 +183,118 @@ def delete_char_sheet(character_pk):
     finally:
         if "db" in locals(): db.close()
         if "cursor" in locals(): cursor.close()
+
+
+
+
+@character.route("/api/charcter-in-campaign/<character_pk>", methods=["GET"])
+def get_character_in_campaign(character_pk):
+    try:
+        user_pk = session.get("user_pk")
+
+        if not user_pk:
+            return {"error": "You must be logged in"}, 401
+
+        character_pk = v.validate_uuid4_without_dashes(character_pk)
+
+        if not character_pk:
+            return {"error": "Invalid character ID"}, 400
+
+        db, cursor = dnd.db()
+
+        q = """
+            SELECT
+                c.campaign_pk,
+                c.campaign_name
+            FROM character_in_campaign AS cic
+            JOIN campaigns AS c
+                ON c.campaign_pk = cic.campaign_fk
+            JOIN characters AS ch
+                ON ch.character_pk = cic.character_fk
+            WHERE cic.character_fk = %s
+              AND ch.user_fk = %s
+        """
+
+        cursor.execute(q, (character_pk, user_pk))
+        character_in_campaign = cursor.fetchall()
+
+        return {
+            "character_in_campaign": character_in_campaign
+        }, 200
+
+    except Exception as ex:
+        if db:
+            db.rollback()
+
+        print("GET CHARACTER CAMPAIGNS ERROR:", repr(ex))
+        return {"error": "System under maintenance"}, 500
+
+    finally:
+        if "cursor" in locals():
+            cursor.close()
+        if "db" in locals():
+            db.close()
+
+
+
+
+
+@character.route("/api/charcter-in-campaign", methods=["POST"])
+def add_character_to_campaign():
+    try:
+        user = dnd.validate_user()
+
+        if not user:
+            return {"error": "You must be logged in"}, 401
+
+        if not dnd.validate_dm(user):
+            return {"error": "You are not authorized"}, 403
+
+        data = request.get_json()
+
+        campaign_fk = data.get("campaign_fk")
+        character_fk = data.get("character_fk")
+
+        if not campaign_fk or not character_fk:
+            return {"error": "Missing campaign or character ID"}, 400
+
+        db, cursor = dnd.db()
+
+        # Check if relationship already exists
+        q = """
+            SELECT 1 FROM character_in_campaign
+            WHERE campaign_fk = %s AND character_fk = %s
+        """
+        cursor.execute(q, (campaign_fk, character_fk))
+
+        if cursor.fetchone():
+            return {"error": "Character already belongs to this campaign"}, 409
+
+        # Add relationship
+        q = """
+            INSERT INTO character_in_campaign
+            (campaign_fk, character_fk)
+            VALUES (%s, %s)
+        """
+        cursor.execute(q, (campaign_fk, character_fk))
+
+        db.commit()
+
+        return {
+            "message": "Character added to campaign",
+            "campaign_fk": campaign_fk,
+            "character_fk": character_fk
+        }, 201
+
+    except Exception as ex:
+        if "db" in locals():
+            db.rollback()
+
+        print("ADD CHARACTER TO CAMPAIGN ERROR:", repr(ex))
+        return {"error": "System under maintenance"}, 500
+
+    finally:
+        if "cursor" in locals():
+            cursor.close()
+        if "db" in locals():
+            db.close()

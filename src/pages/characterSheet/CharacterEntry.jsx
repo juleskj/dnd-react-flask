@@ -11,7 +11,7 @@ import SpellsComp from "../../components/character-sheet/SpellsComp";
 
 import { useParams } from "react-router";
 import { ABILITIES, useCharacter } from "../../utils/useCharacter";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { getProficiencyBonus, formatBonus } from "../../utils/Cals";
 
 import YouDied from "../../components/character-sheet/YouDied";
@@ -19,9 +19,13 @@ import Stabilized from "../../components/character-sheet/Stabilized";
 import EditButton from "../../components/EditButton";
 import Button from "../../components/Button";
 import SaveStatusComp from "../../components/SaveStatusComp";
+import CharacterInCampaign from "../../components/character-sheet/CharacterInCampaign";
+import useFetch from "../../utils/useFetch";
 
 function Character() {
   const { characterPk } = useParams();
+  const [characterCampaigns, setCharacterCampaigns] = useState([]);
+  const [campaigns, setCampaigns] = useState([]);
 
   const {
     character: c,
@@ -53,6 +57,26 @@ function Character() {
     setField("level", value === "" ? "" : Math.min(20, Number(value)));
   };
 
+  // get campaigns
+  const { data: campaignsData } = useFetch("/api/get-campaigns");
+
+  useEffect(() => {
+    if (campaignsData?.campaigns) {
+      setCampaigns(campaignsData.campaigns);
+      console.log(campaignsData.campaigns);
+    }
+  }, [campaignsData]);
+
+  const { data: characterInCampaignData } = useFetch(
+    `/api/charcter-in-campaign/${encodeURIComponent(characterPk)}`,
+  );
+
+  useEffect(() => {
+    if (characterInCampaignData?.character_in_campaign) {
+      setCharacterCampaigns(characterInCampaignData.character_in_campaign);
+    }
+  }, [characterInCampaignData]);
+
   async function onDelete() {
     console.log("Delete character with pk:", characterPk);
     try {
@@ -69,10 +93,10 @@ function Character() {
         },
       );
 
-      const data = await response.json();
+      const deleteData = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.error || "Failed to create wiki");
+        throw new Error(deleteData.error || "Failed to create wiki");
       }
 
       if (response.ok) {
@@ -99,6 +123,15 @@ function Character() {
         saveStatus={saveStatus}
         saveText="Character has been saved"
       ></SaveStatusComp>
+      <CharacterInCampaign
+        character={{
+          character_pk: characterPk,
+          character_name: c.name,
+        }}
+        campaigns={campaigns}
+        characterCampaigns={characterCampaigns}
+        onChange={setCharacterCampaigns}
+      />
 
       {isOpen && (
         <div
