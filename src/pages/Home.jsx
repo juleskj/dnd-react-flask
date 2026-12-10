@@ -50,6 +50,17 @@ function Home() {
                 />
               </svg>
             </Link>
+
+            <ul className="*:py-2 *:pl-10 lg:w-[45%]">
+              {homeData?.campaigns?.length > 0 &&
+                homeData.campaigns.map((campaign) => (
+                  <ListLink
+                    key={campaign.campaign_pk}
+                    to={`/campaigns/${toSlug(campaign.campaign_name)}`}
+                    name={campaign.campaign_name}
+                  ></ListLink>
+                ))}
+            </ul>
           </article>
           <article className="border-t-2 border-main-300">
             <Link
@@ -70,12 +81,12 @@ function Home() {
               </svg>
             </Link>
 
-            <ul className="*:py-2 lg:w-[35%]">
+            <ul className="*:py-2 *:pl-10 lg:w-[45%]">
               {homeData?.characters?.length > 0 &&
                 homeData.characters.map((character) => (
                   <ListLink
                     key={character.character_pk}
-                    to={`/character/${toSlug(character.character_name)}`}
+                    to={`/character/${toSlug(character.character_pk)}`}
                     name={character.character_name}
                   ></ListLink>
                 ))}
@@ -118,7 +129,7 @@ function Home() {
                 />
               </svg>
             </Link>
-            <ul className="*:py-4 lg:w-[35%]">
+            <ul className="*:py-2 *:pl-10 lg:w-[45%]">
               {homeData?.wikis?.length > 0 &&
                 homeData.wikis.map((wiki) => (
                   <ListLink

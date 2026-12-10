@@ -1,8 +1,21 @@
 import { useState, useRef, useEffect } from "react";
+import Toast from "../Toast";
 
 import AddButton from "../AddButton";
 
-function AddWikiBtn({ btnText, icon = "add", color = "teal", onAdd, api }) {
+function AddWikiBtn({
+  btnText,
+  icon = "add",
+  color = "teal",
+  onAdd,
+  api,
+  inputName,
+  setNewData,
+  createItem,
+  successHeader,
+  successMessage,
+  errorMessage,
+}) {
   const colors = {
     purple: "border-accent-300",
     teal: "border-main-300",
@@ -18,6 +31,22 @@ function AddWikiBtn({ btnText, icon = "add", color = "teal", onAdd, api }) {
 
   const [isOpen, setIsOpen] = useState(false);
   const menuRef = useRef(null);
+  const [title, setTitle] = useState("");
+
+  const [showToast, setShowToast] = useState(false);
+  const [toast, setToast] = useState({
+    state: "success",
+    toastHeader: successHeader,
+    toastMessage: successMessage,
+  });
+
+  const handleShow = () => {
+    setShowToast(true);
+
+    setTimeout(() => {
+      setShowToast(false);
+    }, 5000);
+  };
 
   // close menu when clicking outside
   useEffect(() => {
@@ -36,36 +65,71 @@ function AddWikiBtn({ btnText, icon = "add", color = "teal", onAdd, api }) {
 
   // handles the submit from the for man create an draft new world
 
-  const [title, setTitle] = useState("");
-
   async function handleSubmit(e) {
     e.preventDefault();
-    const form = e.target;
-    const formData = new FormData(form);
-
-    const formValues = {};
-    formData.forEach((value, key) => {
-      formValues[key] = value;
-    });
-
-    const response = await fetch(`/api/${api}`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(formValues),
-    });
 
     const trimmedTitle = title.trim();
     if (!trimmedTitle) return;
 
-    onAdd(trimmedTitle);
-    setTitle("");
-    setIsOpen(false);
+    try {
+      const form = e.target;
+      const formData = new FormData(form);
+
+      const formValues = {};
+      formData.forEach((value, key) => {
+        formValues[key] = value;
+      });
+
+      const response = await fetch(`${api}`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        credentials: "include",
+        body: JSON.stringify(formValues),
+      });
+
+      console.log("Response status:", response.status);
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw data;
+      }
+
+      // Transform backend response into the correct object
+      const newItem = createItem(data);
+
+      // Update parent state
+      setNewData((prev) => [...prev, newItem]);
+
+      setTitle("");
+      setIsOpen(false);
+
+      setToast({
+        state: "success",
+        toastHeader: successHeader,
+        toastMessage: successMessage,
+      });
+    } catch (error) {
+      console.error(errorMessage, error);
+      setToast({
+        state: "error",
+        toastHeader: "Something went wrong",
+        toastMessage: error.error || error.message || errorMessage,
+      });
+    }
+    handleShow();
   }
 
   return (
     <div ref={menuRef}>
+      <Toast
+        state={toast.state}
+        toastMessage={toast.toastMessage && toast.toastMessage}
+        toastHeader={toast.toastHeader}
+        showToast={showToast}
+      ></Toast>
+
       <AddButton
         icon={icon}
         color={color}
@@ -106,6 +170,7 @@ function AddWikiBtn({ btnText, icon = "add", color = "teal", onAdd, api }) {
                 className="border-2 border-main-300 rounded-full py-1 px-2 w-full"
                 id="wiki-title"
                 value={title}
+                name={inputName}
                 onChange={(e) => setTitle(e.target.value)}
                 required
               />

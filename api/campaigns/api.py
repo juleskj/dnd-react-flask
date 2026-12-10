@@ -80,19 +80,25 @@ def create_campaign():
 
         db, cursor = dnd.db()
         db.start_transaction()
-        q = "INSERT INTO campaigns VALUES(%s, %s)"
+        q = "INSERT INTO `campaigns`(`campaign_pk`, `campaign_name`) VALUES(%s, %s)"
         cursor.execute(q, (campaign_pk, campaign_name))
-        q = "INSERT INTO users_in_campaign VALUES(%s, %s)"
+        q = "INSERT INTO `users_in_campaign`(`campaign_fk`, `user_fk`) VALUES(%s, %s)"
         cursor.execute(q, (campaign_pk, user["user_pk"]))
         db.commit()
 
-        return {"message": "Campaign created successfully"}, 201
+        
+        return {
+            "message": "Campaign created successfully",
+            "campaign_pk": campaign_pk,
+            "campaign_name": campaign_name
+        }, 201
     except Exception as ex:
         if "db" in locals():
             db.rollback()
+        print("CREATE CAMPAIGN ERROR:", repr(ex))
         if len(ex.args) > 1 and ex.args[1] == 400:
             return {"error": ex.args[0]}, 400
-
+        
         return {"error": "System under maintenance"}, 500
     finally:
         if "db" in locals():

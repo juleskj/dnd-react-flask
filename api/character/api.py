@@ -2,9 +2,12 @@ from flask import Blueprint, request, session, jsonify, send_from_directory
 from icecream import ic
 
 import dnd
-import  json
+import  json, time
+
 
 import validate as v
+
+
 
 character = Blueprint('character', __name__)
 
@@ -23,10 +26,11 @@ def create_character_view():
 
             character_name = v.validate_text(new_char.get("character_name", ""))
             character_id = v.validate_uuid4_without_dashes(new_char.get("character_pk", ""))
+            epoch_now = int(time.time())
 
             db, cursor = dnd.db()
-            q="INSERT INTO `characters`(`character_pk`, `user_fk`, `character_name`) VALUES (%s,%s,%s)"
-            cursor.execute(q,(character_id,user_pk,character_name))
+            q="INSERT INTO `characters`(`character_pk`, `user_fk`, `character_name`, `character_created_at`) VALUES (%s,%s,%s,%s)"
+            cursor.execute(q,(character_id,user_pk,character_name,epoch_now))
 
             db.commit()
 

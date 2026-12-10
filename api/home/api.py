@@ -28,20 +28,32 @@ def get_front_page():
         cursor.execute(q, (user_pk,))
 
         wikis = cursor.fetchall()
-        
+
         q="""
             SELECT `character_pk`, `character_name`
             FROM characters
-            WHERE user_fk = %s LIMIT 5
+            WHERE user_fk = %s ORDER BY 
+            character_created_at DESC
+            LIMIT 5
             
         """
         cursor.execute(q,(user_pk,))
 
         characters = cursor.fetchall()
 
+        q= """
+        SELECT c.campaign_pk, c.campaign_name FROM campaigns c 
+        INNER JOIN users_in_campaign cu ON c.campaign_pk = cu.campaign_fk 
+        WHERE cu.user_fk = %s;
+        """
+        cursor.execute(q,(user_pk,))
+
+        campaigns = cursor.fetchall()
+
         return {
             "succses": "get front page",
             "wikis": wikis,
+            "campaigns": campaigns,
             "characters": characters
         }, 200
 
