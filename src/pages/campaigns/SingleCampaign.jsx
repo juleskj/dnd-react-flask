@@ -49,7 +49,10 @@ function SingleCampaign() {
     if (!campaign_pk) return;
     async function getSessions() {
       try {
-        const response = await fetch(`/api/get-sessions?campaign_pk=${campaign_pk}&limit=3`, { credentials: "include" });
+        const response = await fetch(
+          `/api/get-sessions?campaign_pk=${campaign_pk}&limit=3`,
+          { credentials: "include" },
+        );
         if (!response.ok) {
           throw new Error("Could not fetch sessions");
         }
@@ -64,7 +67,9 @@ function SingleCampaign() {
     }
     async function getCampaign() {
       try {
-        const response = await fetch(`/api/get-campaign/${campaign_pk}`, { credentials: "include" });
+        const response = await fetch(`/api/get-campaign/${campaign_pk}`, {
+          credentials: "include",
+        });
         if (!response.ok) {
           throw new Error("Could not fetch campaign");
         }
@@ -87,7 +92,11 @@ function SingleCampaign() {
         </Link>
         <div className="flex justify-between gap-2">
           <div className="w-40 sm:w-60">
-            <AddButton btnText="Copy link invite" icon="copy" onClick={copyLink} />
+            <AddButton
+              btnText="Copy link invite"
+              icon="copy"
+              onClick={copyLink}
+            />
           </div>
           {!isInCampaign && <JoinButton onClick={joinCampaign} />}
         </div>
@@ -97,14 +106,26 @@ function SingleCampaign() {
           <p>Loading sessions...</p>
         ) : sessions.length === 0 && isDM ? (
           <div>
-            <AddButton btnText="plan new session" link to={`sessions/new-session?campaign_id=${campaign_pk}`} />
+            <AddButton
+              btnText="plan new session"
+              link
+              to={`sessions/new-session?campaign_id=${campaign_pk}`}
+            />
           </div>
         ) : (
           <SessionsOverview sessions={sessions} />
         )}
         <div>
-          <GoToPageCard cardTitle="See all active characters" link={"/character"} />
-          <GoToPageCard cardTitle="Forgotten Realms" link={fromSlug(campaignSlug)} isAWikiLink additionalText="Go to wiki" />
+          <GoToPageCard
+            cardTitle="See all active characters"
+            link={`/campaigns/${campaign_pk}/characters`}
+          />
+          <GoToPageCard
+            cardTitle="Forgotten Realms"
+            link={fromSlug(campaignSlug)}
+            isAWikiLink
+            additionalText="Go to wiki"
+          />
         </div>
       </section>
     </MainLayout>

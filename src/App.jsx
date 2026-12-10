@@ -35,6 +35,7 @@ function App() {
       <Route path="/" element={<Home />} />
       <Route path="/calendar" element={<Calendar />} />
       <Route path="/character" element={<Character />} />
+      <Route path="/campaigns/:campaignPk/characters" element={<Character />} />
       <Route path="/character/:characterPk" element={<CharacterEntry />} />
 
       {/* sing up and login pages */}
@@ -48,9 +49,18 @@ function App() {
       <Route path="/campaigns" element={<Campaigns />} />
       <Route path="/campaigns/:slug" element={<SingleCampaign />} />
       <Route path="/campaigns/:slug/sessions" element={<SessionsView />} />
-      <Route path="/campaigns/:slug/sessions/new-session" element={<NewSession />} />
-      <Route path="/campaigns/:slug/sessions/edit-session" element={<NewSession />} />
-      <Route path="/campaigns/:campaignSlug/sessions/:sessionSlug" element={<SessionEntry />} />
+      <Route
+        path="/campaigns/:slug/sessions/new-session"
+        element={<NewSession />}
+      />
+      <Route
+        path="/campaigns/:slug/sessions/edit-session"
+        element={<NewSession />}
+      />
+      <Route
+        path="/campaigns/:campaignSlug/sessions/:sessionSlug"
+        element={<SessionEntry />}
+      />
       <Route path="/calendar" element={<Calendar />} />
       <Route path="/calendar/:slug" element={<SessionEntry />} />
       <Route path="/character" element={<Character />} />

@@ -6,6 +6,7 @@ import WikiWorld from "../../components/wiki/WikiWorld";
 import useFetch from "../../utils/useFetch";
 import toSlug from "../../utils/ToSlug";
 import Toast from "../../components/Toast";
+import ErrorPage from "../../components/ErrorPage";
 
 function Wiki() {
   const [worlds, setWorlds] = useState([]);
@@ -32,6 +33,10 @@ function Wiki() {
       setWorlds(data);
     }
   }, [data]);
+
+  if (error) {
+    return <ErrorPage message={error} />;
+  }
 
   return (
     <MainLayout headerTitle="The wikipedia" color="teal" css="">

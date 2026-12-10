@@ -245,7 +245,7 @@ def get_categories(slug = ""):
         ic(slug, name, rows)
 
         if not rows:
-            return {"error": "Wiki not found"}, 404
+            return {"error": "this wiki does not exsist"}, 404
 
         categories = {}
         for row in rows:
@@ -315,7 +315,7 @@ def edit_entry(entry_pk):
 
         if not entry_row:
             db.rollback()
-            return {"error": "Entry not found"}, 404
+            return {"error": "this entry does not exist"}, 404
 
         wiki_name = entry_row["wiki_name"]
 
@@ -482,7 +482,7 @@ def edit_entry(entry_pk):
 def delete_entry(slug):
     try:
         if not v.validate_uuid4_without_dashes(slug):
-                return {"error": "Invalid character_pk"}, 400
+                return {"error": "Invalid character id"}, 400
         
         entry_pk = slug
         

@@ -16,6 +16,7 @@ import fromSlug from "../../utils/FromSlug";
 import toSlug from "../../utils/ToSlug";
 import ConfirmDelete from "../../components/ConfirmDelete";
 import InputField from "../../components/InputField";
+import ErrorPage from "../../components/ErrorPage";
 
 function WikiWorld() {
   const { slug } = useParams();
@@ -206,7 +207,9 @@ function WikiWorld() {
     }
   }, [categoryData]);
 
-  if (categoryError) return <p>{categoryError}</p>;
+  if (categoryError) {
+    return <ErrorPage message={categoryError} />;
+  }
 
   if (categoryLoading) return null;
 

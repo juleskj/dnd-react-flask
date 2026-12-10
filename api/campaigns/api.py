@@ -29,6 +29,7 @@ def get_campaigns():
             cursor.close()
 
 
+
 @campaigns.route("/get-campaign/<campaign_pk>", methods=["GET"])
 def get_campaign(campaign_pk):
     try:

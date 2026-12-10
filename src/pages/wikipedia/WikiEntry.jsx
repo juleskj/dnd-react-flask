@@ -19,6 +19,7 @@ import fromSlug from "../../utils/FromSlug";
 import toSlug from "../../utils/ToSlug";
 import toDataUrl from "../../utils/ToDataUrl";
 import useFetch from "../../utils/useFetch";
+import ErrorPage from "../../components/ErrorPage";
 
 function WikiEntry() {
   const { entry: entrySlug, slug } = useParams();
@@ -74,12 +75,17 @@ function WikiEntry() {
     }
   }, [categoryData]);
 
-  if (entryError) return <p>{entryError}</p>;
-  if (categoryError) return <p>{categoryError}</p>;
+  if (entryError) {
+    return <ErrorPage message={entryError} />;
+  }
+
+  if (categoryError) {
+    return <ErrorPage message={categoryError} />;
+  }
 
   if (entryLoading || categoryLoading) return null;
 
-  if (!entry) return <p>Entry not found</p>;
+  if (!entry) return <ErrorPage message="this entry does not exist" />;
 
   // get the categories for the context list
 

@@ -1,39 +1,53 @@
-import { useState, useEffect } from "react";
 import MainLayout from "../../layouts/MainLayout";
+import { useState, useEffect } from "react";
+import { useParams } from "react-router";
 import WikiWorld from "../../components/wiki/WikiWorld";
 import AddWikiBtn from "../../components/wiki/AddWikiBtn";
+import GoBack from "../../components/navigation/GoBackBTN";
 import useFetch from "../../utils/useFetch";
+import ErrorPage from "../../components/ErrorPage";
 
 function Character() {
   const [characters, setCharacters] = useState([]);
+  const { campaignPk } = useParams();
 
-  const { data, loading, error } = useFetch("/api/create-character-view");
+  const characterUrl = campaignPk
+    ? `/api/characters-in-campaign/${encodeURIComponent(campaignPk)}`
+    : "/api/create-character-view";
+
+  const { data: characterData, loading, error } = useFetch(characterUrl);
 
   useEffect(() => {
-    if (data) {
-      setCharacters(data.characters);
+    if (characterData?.characters) {
+      setCharacters(characterData.characters);
     }
-  }, [data]);
+  }, [characterData]);
+
+  if (error) {
+    return <ErrorPage message={error} />;
+  }
 
   return (
-    <MainLayout headerTitle="Character" color="teal">
-      {loading && <p>Loading...</p>}
-
-      {error && <p>Something went wrong.</p>}
-
-      <AddWikiBtn
-        btnText="Create new character"
-        setNewData={setCharacters}
-        createItem={(data) => ({
-          character_pk: data.character_pk,
-          character_name: data.character_name,
-        })}
-        inputName="character_name"
-        api="/api/create-character-view"
-        successHeader="character created"
-        successMessage="your character has succsesfully been created"
-        errorMessage="could not create character"
-      />
+    <MainLayout
+      headerTitle={campaignPk ? "Campaign Characters" : "My Characters"}
+      color="teal"
+    >
+      <GoBack fallback="/character" />
+      {!campaignPk && (
+        <AddWikiBtn
+          btnText="Create new character"
+          setNewData={setCharacters}
+          createItem={(data) => ({
+            character_pk: data.character_pk,
+            character_name: data.character_name,
+          })}
+          inputName="character_name"
+          api="/api/create-character-view"
+          successHeader="character created"
+          successMessage="your character has succsesfully been created"
+          errorMessage="could not create character"
+        />
+      )}
       <section
         className="flex flex-col gap-3 flex-1 rounded-[10px] bg-main-100/20
         p-4 mt-4 lg:grid lg:grid-cols-3 lg:auto-rows-min lg:content-start"

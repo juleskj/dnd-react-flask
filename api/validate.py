@@ -13,10 +13,18 @@ def validate_text(text: str) -> str:
     return text
 
 
-REGEX_UUID4_WITHOUT_DASHES = "^[0-9a-f]{8}[0-9a-f]{4}4[0-9a-f]{3}[89ab][0-9a-f]{3}[0-9a-f]{12}$"
-def validate_uuid4_without_dashes(uuid4 = ""):
-    error = "Invalid uuid4 without dashes"
-    if not uuid4: raise Exception(error, 400)
-    uuid4 = uuid4.strip()
-    if not re.match(REGEX_UUID4_WITHOUT_DASHES, uuid4): raise Exception(error, 400)
+REGEX_UUID4_WITHOUT_DASHES = (
+    r"^[0-9a-f]{8}[0-9a-f]{4}4[0-9a-f]{3}"
+    r"[89ab][0-9a-f]{3}[0-9a-f]{12}$"
+)
+
+def validate_uuid4_without_dashes(uuid4=""):
+    if not isinstance(uuid4, str):
+        return None
+
+    uuid4 = uuid4.strip().lower()
+
+    if not re.fullmatch(REGEX_UUID4_WITHOUT_DASHES, uuid4):
+        return None
+
     return uuid4
