@@ -170,6 +170,27 @@ def create_entries(slug = ""):
             
             db,cursor = dnd.db()
 
+            q = """
+                SELECT EXISTS (
+                    SELECT 1
+                    FROM wiki_entries AS e
+                    JOIN wiki_categories AS c
+                        ON e.category_fk = c.category_pk
+                    JOIN wikipedia AS w
+                        ON c.wiki_fk = w.wiki_pk
+                    WHERE e.entry_name = %s
+                    AND w.wiki_name = %s
+                ) AS name_exists
+            """
+
+            cursor.execute(q, (entry_title, wiki_name))
+            result = cursor.fetchone()
+
+            if result["name_exists"]:
+                return {
+                    "error": f"An entry named '{entry_title}' already exists in this wiki."
+                }, 409
+
             category_pk = wh.create_of_get_category(category_is_new,cursor,wiki_name,category_name)
             
 

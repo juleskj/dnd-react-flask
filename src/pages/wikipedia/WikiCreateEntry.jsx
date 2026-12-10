@@ -118,7 +118,7 @@ function WikiCreateEntry() {
       setToast({
         state: "error",
         toastHeader: "Something went wrong",
-        toastMessage: "failed to save entry",
+        toastMessage: err.message || "Failed to save entry",
       });
       console.error(err);
     }
