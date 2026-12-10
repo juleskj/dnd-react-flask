@@ -17,7 +17,7 @@ function Verification() {
         return;
       }
     } catch (error) {
-      return;
+      console.error("Error verifying account:", error);
     }
     navigate("/login");
   }

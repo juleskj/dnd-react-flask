@@ -1,11 +1,12 @@
 import time
-from flask import Flask, session
-import dnd
-from icecream import ic
-from flask import Flask
 import os
 from pathlib import Path
+
+from flask import Flask, session
 from dotenv import load_dotenv
+from icecream import ic
+
+import dnd
 
 load_dotenv()
 
@@ -26,6 +27,7 @@ if __name__ == '__main__':
 
 app.secret_key = os.getenv("SECRET_KEY")
 
+# Register blueprints
 app.register_blueprint(wiki)
 app.register_blueprint(character)
 app.register_blueprint(home)
@@ -41,6 +43,9 @@ def logout():
         return {"message": "Successfully logged out"}, 200
     except Exception as ex:
         ic(ex)
-        return "error"
-    finally:
-        pass
+        return {"error": "Could not log out"}, 500
+
+
+
+if __name__ == "__main__":
+    app.run(debug=True)

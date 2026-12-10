@@ -8,8 +8,8 @@ export default function SessionCard({ isUpcoming, sessionName, sessionNumber, da
       <article
         className={`flex flex-col w-full ${variant === "default" ? "sm:h-130 lg:w-72" : "h-28"} rounded-xl  px-3 sm:px-4 py-5 text-left ${isUpcoming ? "bg-accent-100" : "bg-accent-300"}`}
       >
-        <div className={`${variant === "small" && "flex "}`}>
-          <div className={`${variant === "small" && "grid grid-cols-[1fr_5fr] gap-0 items-baseline-last"}`}>
+        <div className={`${variant === "small" && "flex items-center"}`}>
+          <div className={`${variant === "small" && "grid grid-cols-[1fr_5fr] items-center gap-0 items-baseline-last"}`}>
             <p className={`text-sm! pb-2 ${variant === "small" && "order-2 col-span-2"} ${isUpcoming ? "text-accent-400" : "text-light-100"}`}>
               {isUpcoming ? "next session" : "played session"}
             </p>
@@ -19,7 +19,7 @@ export default function SessionCard({ isUpcoming, sessionName, sessionNumber, da
             {variant === "default" && <p className={`text-sm! py-4 sm:py-7 ${isUpcoming ? "text-accent-400" : "text-light-100"}`}>{date}</p>}
           </div>
           {variant === "default" && <p className="bg-light-100 h-36 sm:h-64 p-2.5 rounded-xl text-accent-400 text-sm!">{sessionNote}</p>}
-          <div className={`flex justify-end items-center gap-2 pt-3 ${variant === "default" ? "mt-auto" : "grow"}`}>
+          <div className={`flex justify-end items-center gap-2 pt-3 ${variant === "default" ? "mt-auto" : "grow mt-3"}`}>
             <p className={`text-sm! ${isUpcoming ? "text-accent-400" : "text-light-100"}`}>see session</p>
             <img src={isUpcoming ? PurpleArrow : WhiteArrow} alt="arrow icon" className="w-8" />
           </div>

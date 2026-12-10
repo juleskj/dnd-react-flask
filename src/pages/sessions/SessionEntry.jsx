@@ -5,10 +5,18 @@ import GoToPageCard from "../../components/GoToPageCard";
 import EditButton from "../../components/EditButton";
 import SessionsOverview from "../../components/SessionsOverview";
 import { useState, useEffect } from "react";
+import AddButton from "../../components/AddButton";
+import JoinButton from "../../components/JoinButton";
+import AddNoteSVG from "../../assets/text-edit.svg";
 
 function SessionEntry() {
   const { campaignSlug, sessionSlug } = useParams();
   const [session, setSession] = useState([]);
+  const [isOpen, setIsOpen] = useState(false);
+  const [playerNote, setPlayerNote] = useState([]);
+  const [playerNoteInput, setPlayerNoteInput] = useState("");
+  const [participants, setParticipants] = useState([]);
+  const [isParticipating, setIsParticipating] = useState(true);
 
   const [sessions, setSessions] = useState([]);
 
@@ -23,14 +31,17 @@ function SessionEntry() {
       if (!session_pk) return;
 
       try {
-        const response = await fetch(`/api/get-session?session_pk=${session_pk}`, { credentials: "include" });
+        const response = await fetch(`/api/get-session/${session_pk}`, { credentials: "include" });
 
         if (!response.ok) {
           throw new Error("Could not fetch session");
         }
 
         const data = await response.json();
+        setIsParticipating(data.is_user_participating_in_session);
         setSession(data.session);
+        setParticipants(data.participants);
+        setPlayerNote(data.player_note);
       } catch (error) {
         console.error("Error fetching session:", error);
       }
@@ -52,7 +63,6 @@ function SessionEntry() {
         console.error("Error fetching previous sessions:", error);
       }
     }
-
     getSession();
     getSessions();
   }, [campaign_pk, session_pk]);
@@ -73,9 +83,65 @@ function SessionEntry() {
     }
   }
 
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+    } catch (error) {
+      console.error("Could not copy link:", error);
+    }
+  }
+
+  async function participateInSession() {
+    try {
+      const response = await fetch(`/api/join-session/${session_pk}`, {
+        method: "POST",
+        credentials: "include",
+      });
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "Could not join session");
+      }
+
+      setIsParticipating(true);
+    } catch (error) {
+      console.error("Error join session:", error);
+    }
+  }
+
+  async function handleSubmit(e) {
+    e.preventDefault();
+    try {
+      const response = await fetch(`/api/create-player-note/${session_pk}`, {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ player_note: playerNoteInput }),
+      });
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "Could not create player note");
+      }
+      setPlayerNote({ player_note_text: data.player_note });
+      setPlayerNoteInput("");
+      setIsOpen(false);
+    } catch (error) {
+      console.error("Error creating player_note:", error);
+    }
+  }
+
   return (
     <MainLayout headerTitle={session.session_name} color="purple">
       <Breadcrumb />
+      <div className="flex justify-between gap-2 mb-4">
+        <div className="w-40 sm:w-60">
+          <AddButton btnText="Copy link invite" icon="copy" onClick={copyLink} />
+        </div>
+        {!isParticipating && <JoinButton onClick={participateInSession} />}
+      </div>
       <section className="grid gap-6 border-solid border-2 rounded-lg p-6">
         <header className="flex justify-between">
           <div>
@@ -105,17 +171,37 @@ function SessionEntry() {
         <section>
           <p className="max-w-lg">{session.session_description}</p>
         </section>
-        {session.session_player_notes && (
+        {session.session_dm_notes && (
           <div>
-            <p>DM notes (private): </p>
+            <p className="text-lg! font-semibold">DM notes (private): </p>
             <p> {session.session_dm_notes}</p>
           </div>
         )}
-        {session.session_player_notes && (
+        {playerNote ? (
           <div>
-            <p>Player notes: </p>
-            <p>{session.session_player_notes}</p>
+            <p className="text-lg! font-semibold">Player notes: </p>
+            <p>{playerNote.player_note_text}</p>
           </div>
+        ) : !isOpen ? (
+          <button onClick={() => setIsOpen(true)} className="flex cursor-pointer text-lg! underline gap-2 items-center">
+            Add a note <img className="h-10" src={AddNoteSVG} alt="text edit icon" />
+          </button>
+        ) : (
+          <form className="sm:flex items-end gap-2" onSubmit={handleSubmit}>
+            <textarea
+              rows={7}
+              className="w-full sm:w-3/4 font-sans resize-none rounded-[10px] border-2 border-teal-800 bg-gray-100 px-5 py-3 text-base text-gray-900 placeholder:text-gray-500 transition focus:outline-none focus:ring-4 focus:ring-teal-800/20"
+              id="player-note"
+              name="player_note"
+              value={playerNoteInput}
+              onChange={(e) => setPlayerNoteInput(e.target.value)}
+              required
+            />
+
+            <button className="text-light-100 bg-main-300  p-2 rounded-[10px] w-fit cursor-pointer" type="submit">
+              Submit
+            </button>
+          </form>
         )}
         <section className="grid md:grid-cols-3 gap-3">
           <GoToPageCard cardTitle="Sargeras" additionalText="NPC" color="teal" />
@@ -123,11 +209,17 @@ function SessionEntry() {
           <GoToPageCard cardTitle="Sargeras" additionalText="NPC" color="teal" />
           <GoToPageCard cardTitle="Sargeras" additionalText="NPC" color="teal" />
         </section>
+        <section>
+          <p className="text-lg! font-semibold">Participants:</p>
+          {participants.length > 0 && participants.map((participant) => <p key={participant.user_username}>{participant.user_username}</p>)}
+        </section>
       </section>
-      <section className="my-12">
-        <h3 className="font-heading text-3xl! mb-2">Previous sessions</h3>
-        <SessionsOverview isResponsive sessions={sessions} />
-      </section>
+      {campaign_pk && (
+        <section className="my-12">
+          <h3 className="font-heading text-3xl! mb-2">Previous sessions</h3>
+          <SessionsOverview isResponsive sessions={sessions} />
+        </section>
+      )}
     </MainLayout>
   );
 }

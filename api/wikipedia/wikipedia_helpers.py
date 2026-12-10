@@ -146,3 +146,4 @@ def update_wiki_title(cursor, wiki_pk, new_title):
 
     cursor.execute(q, (new_title, wiki_pk))
 
+

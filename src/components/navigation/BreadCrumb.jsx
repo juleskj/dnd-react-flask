@@ -15,6 +15,7 @@ export default function Breadcrumb() {
       <ol className="flex flex-wrap items-center justify-start gap-2">
         {parts.map((part, i) => {
           const isLast = i === parts.length - 1;
+          const decodedPart = decodeURIComponent(part);
 
           const to = {
             pathname: "/" + parts.slice(0, i + 1).join("/"),
@@ -27,11 +28,11 @@ export default function Breadcrumb() {
 
               {isLast ? (
                 <span className="text-base font-sans" aria-current="page">
-                  {fromSlug(part)}
+                  {fromSlug(decodedPart)}
                 </span>
               ) : (
                 <Link className="underline" to={to}>
-                  {fromSlug(part)}
+                  {fromSlug(decodedPart)}
                 </Link>
               )}
             </li>
