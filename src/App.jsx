@@ -52,6 +52,7 @@ function App() {
       <Route path="/campaigns/:slug/sessions/edit-session" element={<NewSession />} />
       <Route path="/campaigns/:campaignSlug/sessions/:sessionSlug" element={<SessionEntry />} />
       <Route path="/calendar" element={<Calendar />} />
+      <Route path="/calendar/:slug" element={<SessionEntry />} />
       <Route path="/character" element={<Character />} />
 
       {/* admin login */}

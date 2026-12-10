@@ -79,10 +79,10 @@ function SessionsView() {
                 hour: "2-digit",
                 minute: "2-digit",
               })}
-              sessionNote={session.session_description.slice(0, 50) + (session.session_description.length > 50 ? "..." : "")}
+              sessionNote={session.session_description.slice(0, 220) + (session.session_description.length > 220 ? "..." : "")}
               sessionName={session.session_name}
               sessionNumber={sessions.length - index}
-              slug={`session.sessionName?campaign_id=${campaign_pk}&session_id=${session.session_pk}`}
+              slug={`${session.session_name}?campaign_id=${campaign_pk}&session_id=${session.session_pk}`}
             />
           ))}
         </div>

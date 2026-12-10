@@ -112,20 +112,62 @@ def login():
             db.close()
 
 
-@users.route("/api/get-users")
+@users.route("/admin-login", methods=["POST"])
+@dnd.no_cache
+def admin_login():
+    try:
+        user_email = dnd.validate_user_email()
+        user_password = dnd.validate_user_password()
+
+        q = "SELECT * FROM users JOIN user_roles ON users.user_pk = user_roles.user_fk WHERE user_email = %s"
+        db, cursor = dnd.db()
+        cursor.execute(q, (user_email,))
+        user = cursor.fetchone()
+        if not user["role_fk"] is not 2:
+            if not user:
+                raise Exception("user not found", 400)
+            raise Exception("user don't have admin permissions", 400)
+
+        if not check_password_hash(user["user_password"], user_password):
+            raise Exception("invalid credentials", 400)
+
+        if user["user_verification_key"] != "":
+            raise Exception("user not verified", 400)
+
+        session["user"] = {
+            "user_role": user["role_fk"],
+        }
+
+        return {"message": "User logged in successfully"}, 201
+
+    except Exception as ex:
+        ic(ex)
+        if len(ex.args) > 1 and ex.args[1] == 400:
+            return {"error": ex.args[0]}, 400
+
+        return {"error": "Login failed"}, 500
+
+    finally:
+        if "cursor" in locals():
+            cursor.close()
+        if "db" in locals():
+            db.close()
+
+
+@users.route("/get-users")
 def get_users():
 
     try:
         db, cursor = dnd.db()
-        q = "SELECT * FROM users"
+        q = "SELECT * FROM users JOIN user_roles ON users.user_pk = user_roles.user_fk JOIN roles ON user_roles.role_fk = roles.role_pk"
         cursor.execute(q)
 
-        one_user = cursor.fetchall()
+        users = cursor.fetchall()
 
-        if one_user is None:
-            return {"error": "User not found"}, 404
+        if users is None:
+            return {"error": "Users not found"}, 404
 
-        return one_user
+        return {"users": users}, 200
 
     except Exception as ex:
         ic(ex)
@@ -230,6 +272,125 @@ def reset_password(id):
             return {"error": ex.args[0]}, 400
 
         return {"error": "System under maintenance"}, 500
+    finally:
+        if "db" in locals():
+            db.close()
+        if "cursor" in locals():
+            cursor.close()
+
+
+@users.route("/block-user/<user_pk>", methods=["POST"])
+def block_users(user_pk):
+    try:
+        user = dnd.validate_user()
+
+        if not user:
+            return {"error": "You must be logged in"}, 401
+
+        if not dnd.validate_admin(user):
+            return {"error": "You are not authorized"}, 403
+
+        user_blocked_at = int(time.time())
+        db, cursor = dnd.db()
+        q = "SELECT user_pk FROM users WHERE user_pk = %s"
+        cursor.execute(q, (user_pk,))
+
+        if not cursor.fetchone():
+            return {"error": "User not found"}, 404
+
+        q = "UPDATE users SET user_blocked_at = %s WHERE user_pk = %s"
+        cursor.execute(
+            q,
+            (user_blocked_at, user_pk),
+        )
+        db.commit()
+        return {"message": "User has been blocked"}, 201
+    except Exception as ex:
+        ic(ex)
+        if "db" in locals():
+            db.rollback()
+        return {"error": "Could not block user"}, 500
+    finally:
+        if "db" in locals():
+            db.close()
+        if "cursor" in locals():
+            cursor.close()
+
+
+@users.route("/unblock-user/<user_pk>", methods=["POST"])
+def unblock_users(user_pk):
+    try:
+        user = dnd.validate_user()
+
+        if not user:
+            return {"error": "You must be logged in"}, 401
+
+        if not dnd.validate_admin(user):
+            return {"error": "You are not authorized"}, 403
+
+        db, cursor = dnd.db()
+        q = "SELECT user_pk FROM users WHERE user_pk = %s"
+        cursor.execute(q, (user_pk,))
+
+        if not cursor.fetchone():
+            return {"error": "User not found"}, 404
+
+        q = "UPDATE users SET user_blocked_at = %s WHERE user_pk = %s"
+        cursor.execute(
+            q,
+            (0, user_pk),
+        )
+        db.commit()
+        return {"message": "User has been unblocked"}, 201
+    except Exception as ex:
+        ic(ex)
+        if "db" in locals():
+            db.rollback()
+        return {"error": "Could not unblock user"}, 500
+    finally:
+        if "db" in locals():
+            db.close()
+        if "cursor" in locals():
+            cursor.close()
+
+
+@users.route("/update-user-role/<user_pk>/<role_pk>", methods=["POST"])
+def update_user_role(user_pk, role_pk):
+    try:
+        user = dnd.validate_user()
+
+        if not user:
+            return {"error": "You must be logged in"}, 401
+
+        if not dnd.validate_admin(user):
+            return {"error": "You are not authorized"}, 403
+
+        db, cursor = dnd.db()
+
+        q = "SELECT user_pk FROM users WHERE user_pk = %s"
+        cursor.execute(q, (user_pk,))
+
+        if not cursor.fetchone():
+            return {"error": "User not found"}, 404
+
+        q = "SELECT role_pk FROM roles WHERE role_pk = %s"
+        cursor.execute(q, (role_pk,))
+
+        if not cursor.fetchone():
+            return {"error": "Role not found"}, 404
+
+        q = "UPDATE user_roles SET role_fk = %s WHERE user_fk = %s"
+        cursor.execute(
+            q,
+            (role_pk, user_pk),
+        )
+        db.commit()
+        return {"message": "User has been unblocked"}, 201
+    except Exception as ex:
+        ic(ex)
+        if "db" in locals():
+            db.rollback()
+        return {"error": "Could not update user role"}, 500
     finally:
         if "db" in locals():
             db.close()
