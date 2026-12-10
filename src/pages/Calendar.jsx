@@ -64,10 +64,10 @@ function Calendar() {
         </div>
         <div className="h-200">
           <h2 className="text-center text-3xl! text-accent-300">Sessions</h2>
-          <div className="relative min-h-150">
-            <img className="absolute left-1/2 -translate-x-1/2 w-full h-full object-contain p-0" src={ScheduleBackground} alt="Purple background" />
-            <div className="relative grid grid-cols-2 text-center text-light-100 pt-20 px-5">
-              <div className="grid gap-3">
+          <div className="relative w-full aspect-[509/575]">
+            <img className="absolute inset-0 w-full h-full" src={ScheduleBackground} alt="Purple background" />
+            <div className="relative grid grid-cols-2 text-center text-light-100 pt-20 md:pt-10 lg:pt-20 px-5">
+              <div className="grid content-start gap-3">
                 <h3 className="font-heading text-2xl!">Previous</h3>
                 {previousSessions.map((session) => (
                   <Link to={`${session.session_name}?session_id=${session.session_pk}`} key={session.session_pk}>
@@ -75,7 +75,7 @@ function Calendar() {
                   </Link>
                 ))}
               </div>
-              <div className="grid gap-3">
+              <div className="grid content-start gap-3">
                 <h3 className="font-heading text-2xl!">Upcoming</h3>
                 {upcomingSessions.map((session) => (
                   <Link to={`${session.session_name}?session_id=${session.session_pk}`} key={session.session_pk}>

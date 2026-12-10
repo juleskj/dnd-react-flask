@@ -82,14 +82,7 @@ function AddWikiBtn({ btnText, icon = "add", color = "teal", onAdd, api }) {
           <form className="grid grid-row-2 lg:grid-cols-[2fr_auto] gap-2 items-stretch" onSubmit={handleSubmit}>
             <div>
               <label htmlFor="wiki-title">Give your work a title</label>
-              <input
-                className="border-2 border-main-300 rounded-full py-1 px-2 w-full"
-                id="wiki-title"
-                name="title"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                required
-              />
+              <input className="border-2 border-main-300 rounded-full py-1 px-2 w-full" id="wiki-title" value={title} onChange={(e) => setTitle(e.target.value)} required />
             </div>
 
             <button className="text-light-100 bg-main-300  p-2 rounded-[10px] w-full cursor-pointer" type="submit">

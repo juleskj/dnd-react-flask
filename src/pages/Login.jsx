@@ -1,11 +1,19 @@
 import LoginLayout from "../layouts/LoginLayout";
 import LoginForm from "../components/LoginForm";
 import InputField from "../components/InputField";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 
 function Login() {
+  const [searchParams] = useSearchParams();
+  const fromVerified = searchParams.get("verified") === "true";
   return (
     <LoginLayout>
+      {fromVerified && (
+        <div className="grid gap-2">
+          <h2 className="text-light-100">Your email has been successfully verified.</h2>
+          <h3 className="text-light-100 font-heading">You can now log in.</h3>
+        </div>
+      )}
       <LoginForm
         buttonText="Login"
         formTitle="Login"
