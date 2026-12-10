@@ -14,6 +14,7 @@ from campaigns.api import campaigns
 from sessions.api import sessions
 from wikipedia.api import wiki
 from character.api import character
+from home.api import home
 
 
 
@@ -27,6 +28,7 @@ app.secret_key = os.getenv("SECRET_KEY")
 
 app.register_blueprint(wiki)
 app.register_blueprint(character)
+app.register_blueprint(home)
 app.register_blueprint(users, url_prefix="/api")
 app.register_blueprint(campaigns, url_prefix="/api")
 app.register_blueprint(sessions, url_prefix="/api")

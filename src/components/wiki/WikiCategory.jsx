@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import WikiEntry from "./WikiEntry";
+import ListLink from "./ListLink";
 import toSlug from "../../utils/ToSlug";
 import InputField from "../InputField";
 import Button from "../Button";
@@ -63,7 +63,7 @@ function WikiCategory({
       <ul className={`*:py-2 ${deleted ? "opacity-50" : ""}`}>
         {entries.length > 0 ? (
           entries.map((entry) => (
-            <WikiEntry
+            <ListLink
               key={entry.id}
               name={entry.name}
               to={`/wiki/${worldSlug}/${toSlug(entry.name)}`}

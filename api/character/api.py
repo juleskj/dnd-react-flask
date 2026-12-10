@@ -10,11 +10,13 @@ character = Blueprint('character', __name__)
 
 @character.route('/api/create-character-view', methods=['POST','GET'])
 def create_character_view():
-    user = True
-    if request.method == "POST" and user:
+    
+    if request.method == "POST":
+        user = session.get("user")
         try:
 
-            user_pk = "8813d4956ab74e7bb2b8ff6d43c60f29"
+            
+            user_pk = user["user_pk"]
 
             data= request.get_json(silent=True) or {}
             new_char = data.get("newCharacter") or {}
@@ -44,9 +46,12 @@ def create_character_view():
             if "cursor" in locals():
                 cursor.close()
 
-    if request.method == "GET" and user:
+    if request.method == "GET":
+            user = session.get("user")
             try:
-                user_pk = "8813d4956ab74e7bb2b8ff6d43c60f29"
+                                    
+                user_pk = user["user_pk"]
+
                 db,cursor = dnd.db()
                 q= """SELECT c.character_pk, c.character_name,
                 JSON_VALUE(s.sheet, '$.level') AS level,
@@ -93,12 +98,13 @@ def clean(value):
 
 @character.route('/api/character-sheet/<character_pk>', methods=['GET', 'POST'])
 def character_sheet(character_pk):
-    user_pk = "8813d4956ab74e7bb2b8ff6d43c60f29"  # use the session later
+    user = session.get("user")
     
     if not v.validate_uuid4_without_dashes(character_pk):
         return {"error": "Invalid character_pk"}, 400
     
     try:
+        user_pk = user["user_pk"]
         db, cursor = dnd.db()
         db.start_transaction()
         cursor.execute(
@@ -147,13 +153,14 @@ def character_sheet(character_pk):
 
 @character.route('/api/delete-character-sheet/<character_pk>', methods=['DELETE'])
 def delete_char_sheet(character_pk):
-    user_pk = "8813d4956ab74e7bb2b8ff6d43c60f29" 
+    user = session.get("user")
     if not v.validate_uuid4_without_dashes(character_pk):
         return {"error": "Invalid character_pk"}, 400
 
     if not user_pk:
         return {"error": "Unauthorized"}, 401
     try:
+        user_pk = user["user_pk"]   
 
         db, cursor = dnd.db()
         db.start_transaction()

@@ -1,22 +1,18 @@
-import { useState, useEffect } from "react";
+import ListLink from "../components/wiki/ListLink";
 import scryWizard from "../assets/scry-wizard.svg";
 import MainLayout from "../layouts/MainLayout";
 import { Link } from "react-router";
-import WikiCategory from "../components/wiki/WikiCategory";
+import useFetch from "../utils/useFetch";
+import toSlug from "../utils/ToSlug";
 
 function Home() {
-  const [currentTime, setCurrentTime] = useState("");
-
-  useEffect(() => {
-    fetch("/api/user")
-      .then((res) => res.json())
-      .then((data) => {
-        setCurrentTime(data.user);
-      });
-  }, []);
-
+  const { data: homeData, loading, error } = useFetch("/api/front-page");
+  console.log(homeData);
   return (
     <MainLayout css="">
+      {loading && <p>Loading...</p>}
+
+      {error && <p>Something went wrong.</p>}
       <section className=" -mx-4 lg:-mx-32 ">
         <div className="h-24 bg-main-300 md:h-30" />
 
@@ -35,17 +31,17 @@ function Home() {
       <article className="flex flex-col lg:items-center pt-16">
         <h2 className="text-center text-7xl!">Content</h2>
         <span className="bg-main-300 w-0.5 h-20 lg:h-30 rounded-[10px] my-2 mx-auto"></span>
-        <ul className="lg:w-[70%] grid gap-4">
-          <li className="border-t-2 border-main-300">
+        <div className="lg:w-[70%] grid gap-5 ">
+          <article className="border-t-2 border-main-300">
             <Link
-              className="grid grid-cols-[65%_35%] items-center lg:w-[65%] "
+              className="grid grid-cols-[65%_35%] items-center lg:w-[65%] group"
               to="/campaigns"
             >
               <h3>Campaigns</h3>
               <svg
                 xmlns="http://www.w3.org/2000/svg"
                 viewBox="0 0 640 640"
-                className="w-5 h-5 ml-8"
+                className="w-8 ml-8 transition-transform duration-200 ease-in-out group-hover:translate-x-3"
                 aria-hidden="true"
               >
                 <path
@@ -54,17 +50,17 @@ function Home() {
                 />
               </svg>
             </Link>
-          </li>
-          <li className="border-t-2 border-main-300">
+          </article>
+          <article className="border-t-2 border-main-300">
             <Link
-              className="grid grid-cols-[65%_35%] lg:w-[65%]"
+              className="grid grid-cols-[65%_35%] lg:w-[65%] group"
               to="/character"
             >
               <h3>Character sheets</h3>
               <svg
                 xmlns="http://www.w3.org/2000/svg"
                 viewBox="0 0 640 640"
-                className="w-5 h-5 ml-8"
+                className="w-8 ml-8 transition-transform duration-200 ease-in-out group-hover:translate-x-3"
                 aria-hidden="true"
               >
                 <path
@@ -73,17 +69,28 @@ function Home() {
                 />
               </svg>
             </Link>
-          </li>
-          <li className="border-t-2 border-main-300">
+
+            <ul className="*:py-2 lg:w-[35%]">
+              {homeData?.characters?.length > 0 &&
+                homeData.characters.map((character) => (
+                  <ListLink
+                    key={character.character_pk}
+                    to={`/character/${toSlug(character.character_name)}`}
+                    name={character.character_name}
+                  ></ListLink>
+                ))}
+            </ul>
+          </article>
+          <article className="border-t-2 border-main-300">
             <Link
-              className="grid grid-cols-[65%_35%] lg:w-[65%]"
+              className="grid grid-cols-[65%_35%] lg:w-[65%] group"
               to="/calendar"
             >
               <h3>Calendar</h3>
               <svg
                 xmlns="http://www.w3.org/2000/svg"
                 viewBox="0 0 640 640"
-                className="w-5 h-5 ml-8"
+                className="w-8 ml-8 transition-transform duration-200 ease-in-out group-hover:translate-x-3"
                 aria-hidden="true"
               >
                 <path
@@ -92,14 +99,17 @@ function Home() {
                 />
               </svg>
             </Link>
-          </li>
-          <li className="border-t-2 border-main-300">
-            <Link className="grid grid-cols-[65%_35%] lg:w-[65%]" to="/wiki">
+          </article>
+          <article className="border-t-2 border-main-300">
+            <Link
+              className="grid grid-cols-[65%_35%] lg:w-[65%] group"
+              to="/wiki"
+            >
               <h3>Wiki</h3>
               <svg
                 xmlns="http://www.w3.org/2000/svg"
                 viewBox="0 0 640 640"
-                className="w-5 h-5 ml-8"
+                className="w-8 ml-8 transition-transform duration-200 ease-in-out group-hover:translate-x-3"
                 aria-hidden="true"
               >
                 <path
@@ -108,8 +118,18 @@ function Home() {
                 />
               </svg>
             </Link>
-          </li>
-        </ul>
+            <ul className="*:py-4 lg:w-[35%]">
+              {homeData?.wikis?.length > 0 &&
+                homeData.wikis.map((wiki) => (
+                  <ListLink
+                    key={wiki.wiki_pk}
+                    to={`/wiki/${toSlug(wiki.wiki_name)}`}
+                    name={wiki.wiki_name}
+                  ></ListLink>
+                ))}
+            </ul>
+          </article>
+        </div>
       </article>
     </MainLayout>
   );

@@ -1,17 +1,17 @@
 import { Link } from "react-router";
 
-function WikiEntry({ name, to, deleted }) {
+function ListLink({ name, to, deleted }) {
   return (
-    <li>
+    <li className="group">
       <Link
         className={`grid grid-cols-[65%_35%] lg:w-[65%] ${deleted ? "line-through" : ""}`}
         to={to}
       >
-        {name}
+        <p>{name}</p>
         <svg
           xmlns="http://www.w3.org/2000/svg"
           viewBox="0 0 640 640"
-          className="w-5 h-5 ml-8"
+          className="w-7 h-6 ml-8 transition-transform duration-200 ease-in-out group-hover:translate-x-3"
           aria-hidden="true"
         >
           <path
@@ -24,4 +24,4 @@ function WikiEntry({ name, to, deleted }) {
   );
 }
 
-export default WikiEntry;
+export default ListLink;

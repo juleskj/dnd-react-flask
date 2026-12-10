@@ -120,14 +120,6 @@ CREATE TABLE `users` (
   `user_blocked_at` varchar(20) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
---
--- Data dump for tabellen `users`
---
-
-INSERT INTO `users` (`user_pk`, `user_username`, `user_email`, `user_password`, `user_activated_at`, `user_verification_key`, `user_deleted_at`, `user_blocked_at`) VALUES
-('8813d4956ab74e7bb2b8ff6d43c60f29', 'jules', 'juljen2730@gmail.com', '123', NULL, NULL, NULL, NULL);
-
--- --------------------------------------------------------
 
 --
 -- Struktur-dump for tabellen `user_roles`
