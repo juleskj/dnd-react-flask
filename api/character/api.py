@@ -190,11 +190,14 @@ def delete_char_sheet(character_pk):
 @character.route("/api/charcter-in-campaign/<character_pk>", methods=["GET"])
 def get_character_in_campaign(character_pk):
     try:
-        user_pk = session.get("user_pk")
+        user = dnd.validate_user()
+
+        user_pk = user["user_pk"]
 
         if not user_pk:
             return {"error": "You must be logged in"}, 401
 
+        ic("uuuuuuuser" + user_pk)
         character_pk = v.validate_uuid4_without_dashes(character_pk)
 
         if not character_pk:
@@ -247,9 +250,7 @@ def add_character_to_campaign():
         if not user:
             return {"error": "You must be logged in"}, 401
 
-        if not dnd.validate_dm(user):
-            return {"error": "You are not authorized"}, 403
-
+       
         data = request.get_json()
 
         campaign_fk = data.get("campaign_fk")
@@ -291,6 +292,70 @@ def add_character_to_campaign():
             db.rollback()
 
         print("ADD CHARACTER TO CAMPAIGN ERROR:", repr(ex))
+        return {"error": "System under maintenance"}, 500
+
+    finally:
+        if "cursor" in locals():
+            cursor.close()
+        if "db" in locals():
+            db.close()
+
+
+
+
+@character.route("/api/charcter-in-campaign", methods=["DELETE"])
+def delete_character_to_campaign():
+    try:
+        user = dnd.validate_user()
+        user_pk = user["user_pk"]
+
+        if not user:
+            return {"error": "You must be logged in"}, 401
+
+       
+        data = request.get_json()
+
+        campaign_fk = data.get("campaign_fk")
+        character_fk = data.get("character_fk")
+
+        if not campaign_fk or not character_fk:
+            return {"error": "Missing campaign or character ID"}, 400
+
+        db, cursor = dnd.db()
+        
+
+        # delete character  from campaign
+        db.start_transaction()
+
+        q = """
+            DELETE cic
+            FROM character_in_campaign AS cic
+            JOIN characters AS ch
+                ON ch.character_pk = cic.character_fk
+            WHERE cic.character_fk = %s
+              AND cic.campaign_fk = %s
+              AND ch.user_fk = %s
+        """
+
+        cursor.execute(q, (character_fk, campaign_fk, user_pk))
+
+        if cursor.rowcount == 0:
+            db.rollback()
+            return {"error": "Character was not found in this campaign"}, 404
+    
+        db.commit()
+
+        return {
+            "message": "Character removed from campaign",
+            "campaign_fk": campaign_fk,
+            "character_fk": character_fk
+        }, 201
+
+    except Exception as ex:
+        if "db" in locals():
+            db.rollback()
+
+     
         return {"error": "System under maintenance"}, 500
 
     finally:

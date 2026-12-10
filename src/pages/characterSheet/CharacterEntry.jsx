@@ -45,8 +45,6 @@ function Character() {
     saveStatus,
   } = useCharacter(characterPk);
 
-  console.log("Character data:", characterPk);
-
   const isDead = c.deathSaves.failures.every(Boolean);
   const isStable = !isDead && c.deathSaves.successes.every(Boolean);
 
@@ -63,7 +61,6 @@ function Character() {
   useEffect(() => {
     if (campaignsData?.campaigns) {
       setCampaigns(campaignsData.campaigns);
-      console.log(campaignsData.campaigns);
     }
   }, [campaignsData]);
 
@@ -72,13 +69,42 @@ function Character() {
   );
 
   useEffect(() => {
-    if (characterInCampaignData?.character_in_campaign) {
-      setCharacterCampaigns(characterInCampaignData.character_in_campaign);
+    if (characterInCampaignData) {
+      setCharacterCampaigns(
+        characterInCampaignData.character_in_campaign || [],
+      );
     }
   }, [characterInCampaignData]);
 
+  async function removeFromCampaign(campaignPk) {
+    try {
+      const response = await fetch("/api/charcter-in-campaign", {
+        method: "DELETE",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        credentials: "include",
+        body: JSON.stringify({
+          campaign_fk: campaignPk,
+          character_fk: characterPk,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "Could not remove character");
+      }
+
+      setCharacterCampaigns((prev) =>
+        prev.filter((campaign) => campaign.campaign_pk !== campaignPk),
+      );
+    } catch (error) {
+      console.error("Error removing character from campaign:", error);
+    }
+  }
+
   async function onDelete() {
-    console.log("Delete character with pk:", characterPk);
     try {
       const response = await fetch(
         `/api/delete-character-sheet/${characterPk}`,
@@ -131,6 +157,7 @@ function Character() {
         campaigns={campaigns}
         characterCampaigns={characterCampaigns}
         onChange={setCharacterCampaigns}
+        onRemove={removeFromCampaign}
       />
 
       {isOpen && (

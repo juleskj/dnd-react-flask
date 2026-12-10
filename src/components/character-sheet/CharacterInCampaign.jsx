@@ -6,7 +6,7 @@ function CharacterInCampaign({
   campaigns = [],
   characterCampaigns = [],
   onChange,
-  editing = true,
+  onRemove,
 }) {
   const [open, setOpen] = useState(false);
   const [adding, setAdding] = useState(null);
@@ -49,31 +49,48 @@ function CharacterInCampaign({
 
   return (
     <div className="flex flex-col gap-4  lg:max-w-[50%]">
-      {editing && (
-        <AddButton
-          css="col-span-2 lg:min-w-full"
-          btnText="Add character to campaign"
-          type="button"
-          onClick={() => setOpen(!open)}
-          aria-expanded={open}
-          icon={open ? "xmark" : "add"}
-        />
-      )}
+      <AddButton
+        css="col-span-2 lg:min-w-full"
+        btnText="Add character to campaign"
+        type="button"
+        onClick={() => setOpen(!open)}
+        aria-expanded={open}
+        icon={open ? "xmark" : "add"}
+      />
 
       {/* Campaigns this character already belongs to */}
       <div className="flex flex-col gap-2">
         {characterCampaigns.map((campaign) => (
           <div
             key={campaign.campaign_pk}
-            className="rounded-lg border border-main-300 p-3"
+            className="rounded-lg border border-main-300 p-3 text-dark-100 flex flex-row justify-between items-center"
           >
             {campaign.campaign_name}
+            {onRemove && (
+              <button
+                type="button"
+                onClick={() => onRemove(campaign.campaign_pk)}
+                aria-label={`Remove character from ${campaign.campaign_name}`}
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 640 640"
+                  className="w-5 h-5 ml-8 cursor-pointer"
+                  aria-hidden="true"
+                >
+                  <path
+                    fill="currentColor"
+                    d="M183.1 137.4C170.6 124.9 150.3 124.9 137.8 137.4C125.3 149.9 125.3 170.2 137.8 182.7L275.2 320L137.9 457.4C125.4 469.9 125.4 490.2 137.9 502.7C150.4 515.2 170.7 515.2 183.2 502.7L320.5 365.3L457.9 502.6C470.4 515.1 490.7 515.1 503.2 502.6C515.7 490.1 515.7 469.8 503.2 457.3L365.8 320L503.1 182.6C515.6 170.1 515.6 149.8 503.1 137.3C490.6 124.8 470.3 124.8 457.8 137.3L320.5 274.7L183.1 137.4z"
+                  />
+                </svg>
+              </button>
+            )}
           </div>
         ))}
       </div>
 
       {/* Campaigns available to the user */}
-      {open && editing && (
+      {open && (
         <div className="rounded-[10px] border-2 border-main-300 p-2">
           {campaigns.length > 0 ? (
             <ul className="flex flex-col gap-1">
