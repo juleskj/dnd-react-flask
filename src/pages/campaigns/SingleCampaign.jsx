@@ -52,6 +52,7 @@ function SingleCampaign() {
 
     async function getSessions() {
       try {
+        setSessionsLoading(true);
         const response = await fetch(`/api/get-sessions?campaign_pk=${campaign_pk}&limit=3`, { credentials: "include" });
         if (!response.ok) {
           throw new Error("Could not fetch sessions");
