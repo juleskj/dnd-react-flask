@@ -50,18 +50,10 @@ function WikiEntry() {
   };
 
   // get entries
-  const {
-    data: entryData,
-    loading: entryLoading,
-    error: entryError,
-  } = useFetch(`/api/create-entries/${encodeURIComponent(entrySlug)}`);
+  const { data: entryData, loading: entryLoading, error: entryError } = useFetch(`/api/create-entries/${encodeURIComponent(entrySlug)}`);
 
   // get category data
-  const {
-    data: categoryData,
-    loading: categoryLoading,
-    error: categoryError,
-  } = useFetch(`/api/get-categories/${encodeURIComponent(slug)}`);
+  const { data: categoryData, loading: categoryLoading, error: categoryError } = useFetch(`/api/get-categories/${encodeURIComponent(slug)}`);
 
   useEffect(() => {
     if (entryData) {
@@ -75,9 +67,7 @@ function WikiEntry() {
     }
   }, [categoryData]);
 
-  const { data: ownershipData } = useFetch(
-    `/api/wiki-owner/${encodeURIComponent(slug)}`,
-  );
+  const { data: ownershipData } = useFetch(`/api/wiki-owner/${encodeURIComponent(slug)}`);
 
   const isOwner = ownershipData?.is_owner === true;
   console.log(isOwner);
@@ -96,8 +86,7 @@ function WikiEntry() {
 
   // get the categories for the context list
 
-  const isCurrentEntry =
-    entry?.entry_name && toSlug(entry.entry_name) === entrySlug;
+  const isCurrentEntry = entry?.entry_name && toSlug(entry.entry_name) === entrySlug;
 
   function startEdit() {
     setDraft(entry);
@@ -136,34 +125,28 @@ function WikiEntry() {
       const blocks = await Promise.all(
         (draft.blocks ?? []).map(async (block) => {
           const file = imageFiles[block.block_pk];
-          return block.type === "image" && file
-            ? { ...block, content: await toDataUrl(file) }
-            : block;
+          return block.type === "image" && file ? { ...block, content: await toDataUrl(file) } : block;
         }),
       );
 
-      const response = await fetch(
-        `/api/edit-entry/${encodeURIComponent(entry.entry_pk)}`,
-        {
-          method: "PATCH",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            entry_name: draft.entry_name,
-            blocks,
-            details: draft.details ?? [],
-            context: draft.context ?? [],
-            category_name: draft.category.name,
-            category_is_new: draft.category.isNew,
-            blocks,
-          }),
+      const response = await fetch(`/api/edit-entry/${encodeURIComponent(entry.entry_pk)}`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
         },
-      );
+        body: JSON.stringify({
+          entry_name: draft.entry_name,
+          blocks,
+          details: draft.details ?? [],
+          context: draft.context ?? [],
+          category_name: draft.category.name,
+          category_is_new: draft.category.isNew,
+          blocks,
+        }),
+      });
 
       const currentEntry = await response.json();
-      if (!response.ok)
-        throw new Error(currentEntry.error || "Failed to save entry");
+      if (!response.ok) throw new Error(currentEntry.error || "Failed to save entry");
 
       const newName = draft.entry_name.trim();
       const newSlug = toSlug(newName);
@@ -176,9 +159,7 @@ function WikiEntry() {
       setCategories((prev) =>
         prev.map((cat) => ({
           ...cat,
-          entries: cat.entries.map((e) =>
-            e.id === entry.entry_pk ? { ...e, name: newName } : e,
-          ),
+          entries: cat.entries.map((e) => (e.id === entry.entry_pk ? { ...e, name: newName } : e)),
         })),
       );
 
@@ -211,15 +192,12 @@ function WikiEntry() {
 
   async function onDelete() {
     try {
-      const response = await fetch(
-        `/api/delete-entry/${encodeURIComponent(entry.entry_pk)}`,
-        {
-          method: "DELETE",
-          headers: {
-            "Content-Type": "application/json",
-          },
+      const response = await fetch(`/api/delete-entry/${encodeURIComponent(entry.entry_pk)}`, {
+        method: "DELETE",
+        headers: {
+          "Content-Type": "application/json",
         },
-      );
+      });
 
       const currentEntry = await response.json();
 
@@ -237,41 +215,22 @@ function WikiEntry() {
       });
     }
   }
-  function handleOpen() {
-    setIsOpen(true);
-  }
 
   return (
     <MainLayout headerTitle={fromSlug(entrySlug)} color="teal" css="  ">
-      <Toast
-        state={toast.state}
-        toastMessage={toast.toastMessage && toast.toastMessage}
-        toastHeader={toast.toastHeader}
-        showToast={showToast}
-      ></Toast>
-      <ConfirmDelete
-        isOpen={isOpen}
-        deleteText="are you sure you want to delete this entry"
-        onDelete={onDelete}
-        setIsOpen={setIsOpen}
-      ></ConfirmDelete>
+      <Toast state={toast.state} toastMessage={toast.toastMessage && toast.toastMessage} toastHeader={toast.toastHeader} showToast={showToast}></Toast>
+      <ConfirmDelete isOpen={isOpen} deleteText="are you sure you want to delete this entry" onDelete={onDelete} setIsOpen={setIsOpen}></ConfirmDelete>
       <Breadcrumb></Breadcrumb>
 
       <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-4 md:gap-4 lg:border-2 lg:border-main-300 lg:p-4 lg:rounded-[10px]">
         {!isEditing && isOwner && (
           <div className="col-span-2 row-start-1 row-end-2 ">
-            <EditButton onEdit={startEdit} onDelete={handleOpen} />
+            <EditButton onEdit={startEdit} onDelete={() => setIsOpen(true)} />
           </div>
         )}
 
         <section className="flex flex-col items-stretch gap-5 [&_p]:max-w-[65ch]  relative mb-8 mb:mb-0 lg:mb-0 ">
-          {isEditing && (
-            <AddWikiCategori
-              categories={categories}
-              category={draft.category}
-              onChange={(category) => updateDraft("category", category)}
-            />
-          )}
+          {isEditing && <AddWikiCategori categories={categories} category={draft.category} onChange={(category) => updateDraft("category", category)} />}
           {isEditing && (
             <InputField
               type="text"
@@ -294,16 +253,10 @@ function WikiEntry() {
             setImageFiles={setImageFiles}
           />
 
-          <EntryDetailList
-            editing={isEditing}
-            details={currentEntry.details}
-            onChange={(details) => updateDraft("details", details)}
-          />
+          <EntryDetailList editing={isEditing} details={currentEntry.details} onChange={(details) => updateDraft("details", details)} />
         </section>
 
-        <section
-          className={`sticky [transition:transform_0.3s_ease-in,0.3s_linear]  ${scrollDirection === "down" ? "top-5" : "top-25"}`}
-        >
+        <section className={`sticky [transition:transform_0.3s_ease-in,0.3s_linear]  ${scrollDirection === "down" ? "top-5" : "top-25"}`}>
           <ContextLinkWrapper
             categoriesEntries={categories}
             editing={isEditing}
@@ -314,11 +267,7 @@ function WikiEntry() {
           ></ContextLinkWrapper>
         </section>
 
-        <SaveAndCancelBtn
-          isEditing={isEditing}
-          onclickSave={saveEdit}
-          onclickCancle={cancelEdit}
-        ></SaveAndCancelBtn>
+        <SaveAndCancelBtn isEditing={isEditing} onclickSave={saveEdit} onclickCancle={cancelEdit}></SaveAndCancelBtn>
       </div>
     </MainLayout>
   );
