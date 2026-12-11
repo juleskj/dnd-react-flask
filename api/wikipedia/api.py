@@ -14,6 +14,10 @@ wiki = Blueprint('wiki', __name__)
 def block_image(filename):
     return send_from_directory(os.path.abspath(wh.BLOCK_IMAGE_FOLDER), filename)
 
+@wiki.get('/api/character-images/<filename>')
+def character_image(filename):
+    return send_from_directory(os.path.abspath(v.CHARACTER_IMAGE_FOLDER), filename)
+
 
 @wiki.route('/api/create-wiki', methods=['POST','GET'])
 def create_wiki():

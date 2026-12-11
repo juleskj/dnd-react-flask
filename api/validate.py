@@ -1,5 +1,5 @@
 
-import re
+import re, uuid,os, base64
 from urllib.parse import urlparse
 
 TEXT_RE = re.compile(r"\A[^<>\x00-\x08\x0B\x0C\x0E-\x1F\x7F]{0,10000}\Z")
@@ -61,3 +61,46 @@ def clean_dndb_url(raw):
     char_id, share_code = match.groups()
     path = f"/characters/{char_id}" + (f"/{share_code}" if share_code else "")
     return f"https://{parsed.hostname}{path}"
+
+
+
+CHARACTER_IMAGE_FOLDER = "public/characterImages"
+BLOCK_IMAGE_FOLDER = "public/blockImages"
+IMAGE_TYPES = {"image/png": "png", "image/jpeg": "jpg", "image/webp": "webp"}
+MAX_IMAGE_SIZE = 1024 * 1024  # 1 MB
+
+def save_character_image(data_url):
+    header, _, encoded = data_url.partition(",")
+    mime = header.removeprefix("data:").removesuffix(";base64")
+
+    if mime not in IMAGE_TYPES or not encoded:
+        raise ValueError("Image type not allowed")
+
+    raw = base64.b64decode(encoded, validate=True)
+
+    if len(raw) > MAX_IMAGE_SIZE:
+        raise ValueError("Image is larger than 1 MB")
+
+    filename = f"{uuid.uuid4().hex}.{IMAGE_TYPES[mime]}"
+
+    os.makedirs(CHARACTER_IMAGE_FOLDER, exist_ok=True)
+
+    with open(os.path.join(CHARACTER_IMAGE_FOLDER, filename), "wb") as f:
+        f.write(raw)
+
+    return filename
+
+
+def delete_character_image(filename):
+    if not filename:
+        return
+    
+    filename = os.path.basename(filename)
+
+    image_path = os.path.join(
+        CHARACTER_IMAGE_FOLDER,
+        filename
+    )
+
+    if os.path.isfile(image_path):
+        os.remove(image_path)

@@ -44,7 +44,7 @@ export const newCantrip = () => ({
 export const newSpell = (level = 1) => ({
   id: makeId(),
   name: "",
-  level, //  1-9
+  level,
   prepared: false,
   notes: "",
 });
@@ -63,6 +63,7 @@ const GROUPS = [
 export const createCharacter = () => ({
   name: "",
   characterLink: "",
+  imageUrl: "",
   level: 1,
   inspiration: false,
   info: {
@@ -78,9 +79,16 @@ export const createCharacter = () => ({
   features: "",
   appearanceNotes: "",
   treasure: "",
-  appearance: { age: "", height: "", weight: "", eyes: "", skin: "", hair: "" },
+  appearance: {
+    age: "",
+    height: "",
+    weight: "",
+    eyes: "",
+    skin: "",
+    hair: "",
+  },
   scores: Object.fromEntries(ABILITIES.map(({ name }) => [name, "10"])),
-  proficient: {}, // e.g. { "strength-athletics": true }
+  proficient: {},
   combat: {
     ac: "",
     speed: "",
@@ -97,13 +105,42 @@ export const createCharacter = () => ({
   attackNotes: "",
   coins: { cp: "", sp: "", ep: "", gp: "", pp: "" },
   equipment: "",
-  personality: { traits: "", ideals: "", bonds: "", flaws: "" },
+  personality: {
+    traits: "",
+    ideals: "",
+    bonds: "",
+    flaws: "",
+  },
   cantrips: [newCantrip(), newCantrip(), newCantrip()],
   spellcasting: {
     ability: "intelligence",
     spells: [newSpell(), newSpell()],
   },
 });
+
+const mergeCharacter = (sheet = {}) => {
+  const defaults = createCharacter();
+  const merged = { ...defaults, ...sheet };
+
+  for (const group of GROUPS) {
+    merged[group] = {
+      ...defaults[group],
+      ...(sheet[group] || {}),
+    };
+  }
+
+  return merged;
+};
+
+const fileToDataUrl = (file) =>
+  new Promise((resolve, reject) => {
+    const reader = new FileReader();
+
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(new Error("Could not read image"));
+
+    reader.readAsDataURL(file);
+  });
 
 export function useCharacter(characterPk) {
   const [character, setCharacter] = useState(createCharacter);
@@ -112,23 +149,44 @@ export function useCharacter(characterPk) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  const url = `/api/character-sheet/${characterPk}`;
-
   const [saveStatus, setSaveStatus] = useState("");
-  const lastSaved = useRef("");
+  const [imageFile, setImageFile] = useState(null);
+  const [imageUploading, setImageUploading] = useState(false);
+  const [imageError, setImageError] = useState("");
 
+  const lastSaved = useRef("");
+  const characterRef = useRef(character);
+
+  // Keep a current copy of the character for the upload effect.
+  characterRef.current = character;
+
+  const url = characterPk
+    ? `/api/character-sheet/${encodeURIComponent(characterPk)}`
+    : null;
+
+  // LOAD CHARACTER
   useEffect(() => {
+    if (!url) {
+      setLoading(false);
+      setError("Missing character ID");
+      return;
+    }
+
     const controller = new AbortController();
 
     async function loadCharacter() {
       setLoading(true);
       setError(null);
       setLoadedPk(null);
+      setImageFile(null);
+      setImageError("");
+      setImageUploading(false);
 
       try {
         const res = await fetch(url, {
           signal: controller.signal,
           credentials: "include",
+          headers: { Accept: "application/json" },
         });
 
         const data = await res.json();
@@ -137,22 +195,13 @@ export function useCharacter(characterPk) {
           throw new Error(data.error || "Could not load character");
         }
 
-        const defaults = createCharacter();
-        const merged = { ...defaults, ...data.sheet };
-
-        for (const group of GROUPS) {
-          merged[group] = {
-            ...defaults[group],
-            ...data.sheet[group],
-          };
-        }
+        const merged = mergeCharacter(data.sheet);
 
         lastSaved.current = JSON.stringify(merged);
         setCharacter(merged);
         setLoadedPk(characterPk);
       } catch (err) {
         if (err.name === "AbortError") return;
-
         setError(err.message);
       } finally {
         if (!controller.signal.aborted) {
@@ -161,62 +210,182 @@ export function useCharacter(characterPk) {
       }
     }
 
-    if (!characterPk) {
-      setError("Missing character ID");
-      setLoading(false);
-      return;
-    }
-
     loadCharacter();
 
     return () => controller.abort();
   }, [characterPk, url]);
 
-  // autosave after 2s pause, but never before the sheet has loaded
+  // AUTOSAVE CHARACTER AFTER 2 SECONDS
   useEffect(() => {
-    if (loadedPk !== characterPk) return;
+    if (loadedPk !== characterPk || !characterPk || imageUploading) {
+      return;
+    }
 
     const body = JSON.stringify(character);
-    if (body === JSON.stringify(JSON.parse(lastSaved.current))) return;
+
+    // Nothing has changed.
+    if (body === lastSaved.current) return;
 
     const timer = setTimeout(async () => {
       try {
         const res = await fetch(url, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          credentials: "include",
+          headers: {
+            "Content-Type": "application/json",
+          },
           body: JSON.stringify({ sheet: character }),
         });
-        if (!res.ok) throw new Error((await res.json()).error);
+
+        const data = await res.json();
+
+        if (!res.ok) {
+          throw new Error(data.error || "Could not save character");
+        }
+
         lastSaved.current = body;
         setSaveStatus("saved");
-      } catch (error) {
-        console.error("Could not save sheet:", error);
+      } catch (err) {
+        console.error("Could not save sheet:", err);
         setSaveStatus("error");
       }
     }, 2000);
 
     return () => clearTimeout(timer);
-  }, [character, loadedPk, characterPk, url]);
+  }, [character, loadedPk, characterPk, url, imageUploading]);
 
+  // CLEAR "SAVED" STATUS AFTER 3 SECONDS
   useEffect(() => {
     if (saveStatus !== "saved") return;
+
     const timer = setTimeout(() => setSaveStatus(""), 3000);
+
     return () => clearTimeout(timer);
   }, [saveStatus]);
 
+  // UPLOAD CHARACTER PORTRAIT
+  useEffect(() => {
+    if (!imageFile || loadedPk !== characterPk || !characterPk || !url) {
+      return;
+    }
+
+    const controller = new AbortController();
+
+    async function uploadImage() {
+      setImageUploading(true);
+      setImageError("");
+
+      // Save a snapshot of the sheet at the start of the upload.
+      const sheetAtUpload = characterRef.current;
+
+      try {
+        const imageData = await fileToDataUrl(imageFile);
+
+        const updatedSheet = {
+          ...sheetAtUpload,
+          image_data: imageData,
+        };
+
+        const res = await fetch(url, {
+          method: "POST",
+          credentials: "include",
+          signal: controller.signal,
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ sheet: updatedSheet }),
+        });
+
+        const data = await res.json();
+
+        if (!res.ok) {
+          throw new Error(data.error || "Could not upload image");
+        }
+
+        // Get the saved filename from the backend.
+        // This assumes Flask stores it in sheet.imageUrl.
+        let filename = data.image_filename;
+
+        if (!filename) {
+          const updatedRes = await fetch(url, {
+            credentials: "include",
+            signal: controller.signal,
+            headers: { Accept: "application/json" },
+          });
+
+          const updatedData = await updatedRes.json();
+
+          if (!updatedRes.ok) {
+            throw new Error(
+              updatedData.error ||
+                "Image saved, but could not reload character",
+            );
+          }
+
+          filename = updatedData.sheet?.imageUrl;
+        }
+
+        if (!filename) {
+          throw new Error(
+            "Image uploaded, but the backend did not return the saved image filename",
+          );
+        }
+
+        // Update only the image field so edits made during upload aren't lost.
+        setCharacter((prev) => ({
+          ...prev,
+          imageUrl: filename,
+        }));
+
+        // The backend saved the sheet snapshot with the new filename.
+        lastSaved.current = JSON.stringify({
+          ...sheetAtUpload,
+          imageUrl: filename,
+        });
+
+        setImageFile(null);
+        setImageError("");
+        setSaveStatus("saved");
+      } catch (err) {
+        if (err.name !== "AbortError") {
+          console.error("Could not upload image:", err);
+          setImageError(err.message);
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setImageUploading(false);
+        }
+      }
+    }
+
+    uploadImage();
+
+    return () => controller.abort();
+  }, [imageFile, loadedPk, characterPk, url]);
+
+  // BASIC FIELD HELPERS
   const setField = (field, value) =>
-    setCharacter((prev) => ({ ...prev, [field]: value }));
+    setCharacter((prev) => ({
+      ...prev,
+      [field]: value,
+    }));
 
   const setIn = (group, key, value) =>
     setCharacter((prev) => ({
       ...prev,
-      [group]: { ...prev[group], [key]: value },
+      [group]: {
+        ...prev[group],
+        [key]: value,
+      },
     }));
 
   const toggleIn = (group, key) =>
     setCharacter((prev) => ({
       ...prev,
-      [group]: { ...prev[group], [key]: !prev[group][key] },
+      [group]: {
+        ...prev[group],
+        [key]: !prev[group][key],
+      },
     }));
 
   const toggleDeathSave = (type, index) =>
@@ -228,46 +397,49 @@ export function useCharacter(characterPk) {
       },
     }));
 
+  // ATTACKS
   const addAttack = () =>
     setCharacter((prev) => ({
       ...prev,
       attacks: [...prev.attacks, newAttack()],
     }));
 
-  const addCantrip = () =>
-    setCharacter((prev) => ({
-      ...prev,
-      cantrips: [...prev.cantrips, newCantrip()],
-    }));
-
   const changeAttack = (id, field, value) =>
     setCharacter((prev) => ({
       ...prev,
-      attacks: prev.attacks.map((a) =>
-        a.id === id ? { ...a, [field]: value } : a,
-      ),
-    }));
-
-  const changeCantrip = (id, field, value) =>
-    setCharacter((prev) => ({
-      ...prev,
-      cantrips: prev.cantrips.map((c) =>
-        c.id === id ? { ...c, [field]: value } : c,
+      attacks: prev.attacks.map((attack) =>
+        attack.id === id ? { ...attack, [field]: value } : attack,
       ),
     }));
 
   const removeAttack = (id) =>
     setCharacter((prev) => ({
       ...prev,
-      attacks: prev.attacks.filter((a) => a.id !== id),
+      attacks: prev.attacks.filter((attack) => attack.id !== id),
+    }));
+
+  // CANTRIPS
+  const addCantrip = () =>
+    setCharacter((prev) => ({
+      ...prev,
+      cantrips: [...prev.cantrips, newCantrip()],
+    }));
+
+  const changeCantrip = (id, field, value) =>
+    setCharacter((prev) => ({
+      ...prev,
+      cantrips: prev.cantrips.map((cantrip) =>
+        cantrip.id === id ? { ...cantrip, [field]: value } : cantrip,
+      ),
     }));
 
   const removeCantrip = (id) =>
     setCharacter((prev) => ({
       ...prev,
-      cantrips: prev.cantrips.filter((c) => c.id !== id),
+      cantrips: prev.cantrips.filter((cantrip) => cantrip.id !== id),
     }));
 
+  // SPELLS
   const addSpell = (level = 0) =>
     setCharacter((prev) => ({
       ...prev,
@@ -282,8 +454,8 @@ export function useCharacter(characterPk) {
       ...prev,
       spellcasting: {
         ...prev.spellcasting,
-        spells: prev.spellcasting.spells.map((s) =>
-          s.id === id ? { ...s, [field]: value } : s,
+        spells: prev.spellcasting.spells.map((spell) =>
+          spell.id === id ? { ...spell, [field]: value } : spell,
         ),
       },
     }));
@@ -293,27 +465,37 @@ export function useCharacter(characterPk) {
       ...prev,
       spellcasting: {
         ...prev.spellcasting,
-        spells: prev.spellcasting.spells.filter((s) => s.id !== id),
+        spells: prev.spellcasting.spells.filter((spell) => spell.id !== id),
       },
     }));
 
   return {
     character,
+    setCharacter,
     setField,
     setIn,
     toggleIn,
     toggleDeathSave,
+
     addAttack,
-    addCantrip,
     changeAttack,
     removeAttack,
+
+    addCantrip,
     changeCantrip,
     removeCantrip,
+
     addSpell,
     changeSpell,
     removeSpell,
+
     saveStatus,
     loading,
     error,
+
+    imageFile,
+    setImageFile,
+    imageUploading,
+    imageError,
   };
 }

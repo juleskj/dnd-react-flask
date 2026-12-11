@@ -2,7 +2,7 @@ from flask import Blueprint, request, session, jsonify, send_from_directory
 from icecream import ic
 
 import dnd
-import  json, time, uuid
+import  json, time, uuid, os
 
 
 import validate as v
@@ -141,73 +141,118 @@ def clean(value):
         return {v.validate_text(key): clean(item) for key, item in value.items()}
     return value
 
-
 @character.route('/api/character-sheet/<character_pk>', methods=['GET', 'POST'])
 def character_sheet(character_pk):
-    
-    
+
     if not v.validate_uuid4_without_dashes(character_pk):
         return {"error": "Invalid character id"}, 400
-    
+
     try:
-        
         db, cursor = dnd.db()
         db.start_transaction()
+
         cursor.execute(
-            """SELECT c.character_name, s.sheet, s.character_link FROM characters c
-               LEFT JOIN character_sheets s ON s.character_fk = c.character_pk
-               WHERE c.character_pk = %s """,
-            (character_pk,))
+            """SELECT c.character_name, s.sheet, s.character_link
+               FROM characters c
+               LEFT JOIN character_sheets s
+                   ON s.character_fk = c.character_pk
+               WHERE c.character_pk = %s""",
+            (character_pk,)
+        )
+
         row = cursor.fetchone()
+
         if not row:
             return {"error": "Character not found"}, 404
 
+        # Keep track of the currently saved image.
+        old_sheet = json.loads(row["sheet"] or "{}")
+        old_image = old_sheet.get("imageUrl")
+
         if request.method == "GET":
-            sheet = json.loads(row["sheet"] or "{}")
-            sheet["name"] = row["character_name"]
-            sheet["characterLink"] = row["character_link"] or "" 
-            return {"sheet": sheet}, 200
+            old_sheet["name"] = row["character_name"]
+            old_sheet["characterLink"] = row["character_link"] or ""
+            return {"sheet": old_sheet}, 200
 
         data = request.get_json(silent=True) or {}
+
         if not isinstance(data.get("sheet"), dict):
             return {"error": "Invalid data"}, 400
 
+        raw_sheet = data["sheet"].copy()
 
-        raw_sheet = data["sheet"]
+        # Extract image data before cleaning the sheet.
+        image_data = raw_sheet.pop("image_data", None)
+
         raw_link = raw_sheet.pop("characterLink", "")
         character_link = None
+
         if raw_link:
             character_link = v.clean_dndb_url(raw_link)
+
             if character_link is None:
                 return {"error": "Invalid D&D Beyond link"}, 400
 
         sheet = clean(raw_sheet)
+
         name = sheet.get("name")
+
         if not isinstance(name, str) or not 0 < len(name) <= 50:
             return {"error": "Name must be 1-50 characters"}, 400
 
-        cursor.execute(
-            "UPDATE characters SET character_name = %s WHERE character_pk = %s",
-            (name, character_pk))
+        # Save the new image only after the other validation succeeds.
+        new_image = old_image
+
+        if image_data:
+            new_image = v.save_character_image(image_data)
+            sheet["imageUrl"] = new_image
+
         
-        cursor.execute(
-            """INSERT INTO character_sheets (character_fk, sheet, character_link)
-               VALUES (%s, %s, %s)
-               ON DUPLICATE KEY UPDATE
-                   sheet = VALUES(sheet),
-                   character_link = VALUES(character_link)""",
-        (character_pk, json.dumps(sheet), character_link))
+        q="""UPDATE characters
+               SET character_name = %s
+               WHERE character_pk = %s
+        """
+        cursor.execute(q,(name, character_pk))
+
+        
+        q= """
+            INSERT INTO character_sheets
+                (character_fk, sheet, character_link)
+            VALUES (%s, %s, %s)
+            ON DUPLICATE KEY UPDATE
+                sheet = VALUES(sheet),
+                character_link = VALUES(character_link)
+        """
+        cursor.execute(q,(character_pk, json.dumps(sheet), character_link) )
+
         db.commit()
-        return {"success": True}, 200
+
+        # Only delete the old image after the database has saved the new one.
+        if image_data and old_image and old_image != new_image:
+            try:
+                v.delete_character_image(old_image)
+            except OSError as ex:
+                # The database save succeeded; log cleanup failure separately.
+                ic(f"Could not delete old character image: {ex}")
+
+        return {
+            "success": True,
+            "image_filename": sheet.get("imageUrl")
+        }, 200
 
     except ValueError as ex:
         return {"error": str(ex)}, 400
+
     except Exception as ex:
         ic(ex)
+
         if "db" in locals(): db.rollback()
+
         return {"error": "Could not process request"}, 500
+
     finally:
         if "cursor" in locals(): cursor.close()
+
         if "db" in locals(): db.close()
 
 
@@ -299,17 +344,14 @@ def get_character_in_campaign(character_pk):
         }, 200
 
     except Exception as ex:
-        if db:
-            db.rollback()
+        if db: db.rollback()
 
         print("GET CHARACTER CAMPAIGNS ERROR:", repr(ex))
         return {"error": "System under maintenance"}, 500
 
     finally:
-        if "cursor" in locals():
-            cursor.close()
-        if "db" in locals():
-            db.close()
+        if "cursor" in locals(): cursor.close()
+        if "db" in locals():  db.close()
 
 
 
@@ -483,7 +525,7 @@ def get_all_character_in_campaign(campaign_pk):
         db, cursor = dnd.db()   
 
 
-          # Check if campaign exists
+        # Check if campaign exists
         q = """
             SELECT campaign_pk
             FROM campaigns

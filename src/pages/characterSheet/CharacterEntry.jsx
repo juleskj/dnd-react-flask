@@ -23,6 +23,7 @@ import CharacterLinkField from "../../components/character-sheet/CharacterLinkFi
 import { ABILITIES, useCharacter } from "../../utils/useCharacter";
 import { getProficiencyBonus, formatBonus } from "../../utils/Cals";
 import useFetch from "../../utils/useFetch";
+import UploadImg from "../../components/UploadImg";
 
 function Character() {
   const { characterPk } = useParams();
@@ -53,6 +54,8 @@ function Character() {
     saveStatus,
     loading,
     error,
+    imageFile,
+    setImageFile,
   } = useCharacter(characterPk);
 
   const isOwner = ownershipData?.is_owner === true;
@@ -236,27 +239,41 @@ function Character() {
       <section className=" flex flex-col lg:grid lg:grid-rows-[auto_auto] lg:grid-cols-[1fr_auto] gap-4 lg:p-4 lg:bg-main-100/60 lg:rounded-[10px] lg:*:bg-light-100 *:rounded-[10px]  *:bg-main-100/30 *:p-2   lg:*:border-2 lg:*:border-main-300 lg:*:p-2">
         <div className=" lg:grid lg:grid-cols-2 col-span-3 py-4 lg:py-0">
           {/* character name */}
-          <label
-            htmlFor="character-name"
-            className="group flex w-full flex-col-reverse"
-          >
-            <span className="mt-1 text-2xl uppercase tracking-[0.25em] text-main-300 transition-colors group-focus-within:text-main-400">
-              Character name
-            </span>
-            <input
-              disabled={!isOwner}
-              id="character-name"
-              name="character_name"
-              type="text"
-              maxLength={50}
-              value={c.name}
-              onChange={(e) => setField("name", e.target.value)}
-              placeholder="Give your character a name"
-              className="w-full border-b-3 border-main-300 bg-transparent px-2 pb-1 text-4xl
+          <div className="group grid gap-2 w-full grid-cols-[30%_70%]">
+            <div className="min-w-0 flex flex-col">
+              <UploadImg
+                imgId={characterPk}
+                imageFile={imageFile}
+                existingUrl={
+                  c.imageUrl ? `/api/character-images/${c.imageUrl}` : ""
+                }
+                setImageFile={setImageFile}
+                disabled={!isOwner}
+                square={true}
+              />
+            </div>
+            <label
+              htmlFor="character-name"
+              className="group flex w-full flex-col-reverse"
+            >
+              <span className="mt-1 text-2xl uppercase tracking-[0.25em] text-main-300 transition-colors group-focus-within:text-main-400">
+                Character name
+              </span>
+              <input
+                disabled={!isOwner}
+                id="character-name"
+                name="character_name"
+                type="text"
+                maxLength={50}
+                value={c.name}
+                onChange={(e) => setField("name", e.target.value)}
+                placeholder="Give your character a name"
+                className="w-full border-b-3 border-main-300 bg-transparent px-2 pb-1 text-4xl
             placeholder:text-main-300/40
             transition-colors focus:border-main-400 focus:outline-none"
-            />
-          </label>
+              />
+            </label>
+          </div>
 
           <CharacterInfo
             disabled={!isOwner}
