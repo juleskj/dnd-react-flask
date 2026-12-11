@@ -18,11 +18,9 @@ function useFetch(url) {
         });
 
         if (!response.ok) {
-          throw new Error(
-            response.status === 404
-              ? "Resource not found"
-              : "Failed to fetch data",
-          );
+          const result = await response.json();
+
+          throw new Error(result.error || "Failed to fetch data");
         }
 
         const result = await response.json();

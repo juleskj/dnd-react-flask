@@ -8,6 +8,7 @@ function AbilityComp({
   proficient,
   onToggle,
   proficiencyBonus,
+  disabled,
 }) {
   const shortAbility = ability.slice(0, 3);
   const modifier = getModifier(score);
@@ -23,6 +24,7 @@ function AbilityComp({
       >
         {/* score: the only input */}
         <input
+          disabled={disabled}
           className="mx-auto mb-1 -mt-2.5 bg-light-100 w-14 rounded-full border-2 border-main-300 text-center"
           id={`${shortAbility}-ability`}
           name={`${shortAbility}_ability`}
@@ -47,14 +49,17 @@ function AbilityComp({
           htmlFor={`${shortAbility}-saving-throw`}
           className="flex flex-row items-center gap-2  border-b-2 border-main-200 pb-2"
         >
-          <input
-            type="checkbox"
-            id={`${shortAbility}-saving-throw`}
-            name={`${shortAbility}_saving_throw`}
-            checked={!!proficient[savingKey]}
-            onChange={() => onToggle(savingKey)}
-            className={`checkboxBase size-3.5 rotate-45`}
-          />
+          {!disabled && (
+            <input
+              disabled={disabled}
+              type="checkbox"
+              id={`${shortAbility}-saving-throw`}
+              name={`${shortAbility}_saving_throw`}
+              checked={!!proficient[savingKey]}
+              onChange={() => onToggle(savingKey)}
+              className={`checkboxBase size-3.5 rotate-45`}
+            />
+          )}
           <span className="w-8 tabular-nums">
             {formatBonus(bonusFor(savingKey))}
           </span>
@@ -69,14 +74,17 @@ function AbilityComp({
               key={skill}
               className=" flex flex-row items-center lg:items-start gap-1"
             >
-              <input
-                type="checkbox"
-                id={`${shortAbility}-${slug}`}
-                name={`${shortAbility}_${slug}`}
-                checked={!!proficient[key]}
-                onChange={() => onToggle(key)}
-                className={`checkboxBase size-4 rounded-full`}
-              />
+              {!disabled && (
+                <input
+                  disabled={disabled}
+                  type="checkbox"
+                  id={`${shortAbility}-${slug}`}
+                  name={`${shortAbility}_${slug}`}
+                  checked={!!proficient[key]}
+                  onChange={() => onToggle(key)}
+                  className={`checkboxBase size-4 rounded-full`}
+                />
+              )}
               <span className="w-6 tabular-nums">
                 {formatBonus(bonusFor(key))}
               </span>

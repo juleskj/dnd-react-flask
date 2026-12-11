@@ -19,6 +19,7 @@ import fromSlug from "../../utils/FromSlug";
 import toSlug from "../../utils/ToSlug";
 import toDataUrl from "../../utils/ToDataUrl";
 import useFetch from "../../utils/useFetch";
+import ErrorPage from "../../components/ErrorPage";
 
 function WikiEntry() {
   const { entry: entrySlug, slug } = useParams();
@@ -74,12 +75,24 @@ function WikiEntry() {
     }
   }, [categoryData]);
 
-  if (entryError) return <p>{entryError}</p>;
-  if (categoryError) return <p>{categoryError}</p>;
+  const { data: ownershipData } = useFetch(
+    `/api/wiki-owner/${encodeURIComponent(slug)}`,
+  );
+
+  const isOwner = ownershipData?.is_owner === true;
+  console.log(isOwner);
+
+  if (entryError) {
+    return <ErrorPage message={entryError} />;
+  }
+
+  if (categoryError) {
+    return <ErrorPage message={categoryError} />;
+  }
 
   if (entryLoading || categoryLoading) return null;
 
-  if (!entry) return <p>Entry not found</p>;
+  if (!entry) return <ErrorPage message="this entry does not exist" />;
 
   // get the categories for the context list
 
@@ -245,7 +258,7 @@ function WikiEntry() {
       <Breadcrumb></Breadcrumb>
 
       <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-4 md:gap-4 lg:border-2 lg:border-main-300 lg:p-4 lg:rounded-[10px]">
-        {!isEditing && (
+        {!isEditing && isOwner && (
           <div className="col-span-2 row-start-1 row-end-2 ">
             <EditButton onEdit={startEdit} onDelete={handleOpen} />
           </div>

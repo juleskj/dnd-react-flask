@@ -107,31 +107,71 @@ export const createCharacter = () => ({
 export function useCharacter(characterPk) {
   const [character, setCharacter] = useState(createCharacter);
   const [loadedPk, setLoadedPk] = useState(null);
+
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
   const url = `/api/character-sheet/${characterPk}`;
 
   const [saveStatus, setSaveStatus] = useState("");
   const lastSaved = useRef("");
 
   useEffect(() => {
-    fetch(url)
-      .then((res) => {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return res.json();
-      })
-      .then(({ sheet }) => {
-        const defaults = createCharacter();
-        const merged = { ...defaults, ...sheet };
-        for (const group of GROUPS) {
-          merged[group] = { ...defaults[group], ...sheet[group] };
+    const controller = new AbortController();
+
+    async function loadCharacter() {
+      setLoading(true);
+      setError(null);
+      setLoadedPk(null);
+
+      try {
+        const res = await fetch(url, {
+          signal: controller.signal,
+          credentials: "include",
+        });
+
+        const data = await res.json();
+
+        if (!res.ok) {
+          throw new Error(data.error || "Could not load character");
         }
+
+        const defaults = createCharacter();
+        const merged = { ...defaults, ...data.sheet };
+
+        for (const group of GROUPS) {
+          merged[group] = {
+            ...defaults[group],
+            ...data.sheet[group],
+          };
+        }
+
         lastSaved.current = JSON.stringify(merged);
         setCharacter(merged);
         setLoadedPk(characterPk);
-      })
-      .catch((error) => console.error("Could not load sheet:", error));
+      } catch (err) {
+        if (err.name === "AbortError") return;
+
+        setError(err.message);
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      }
+    }
+
+    if (!characterPk) {
+      setError("Missing character ID");
+      setLoading(false);
+      return;
+    }
+
+    loadCharacter();
+
+    return () => controller.abort();
   }, [characterPk, url]);
 
-  // autosave after 1s pause, but never before the sheet has loaded
+  // autosave after 2s pause, but never before the sheet has loaded
   useEffect(() => {
     if (loadedPk !== characterPk) return;
 
@@ -152,7 +192,7 @@ export function useCharacter(characterPk) {
         console.error("Could not save sheet:", error);
         setSaveStatus("error");
       }
-    }, 3000);
+    }, 2000);
 
     return () => clearTimeout(timer);
   }, [character, loadedPk, characterPk, url]);
@@ -272,5 +312,7 @@ export function useCharacter(characterPk) {
     changeSpell,
     removeSpell,
     saveStatus,
+    loading,
+    error,
   };
 }

@@ -4,7 +4,7 @@ function ListLink({ name, to, deleted }) {
   return (
     <li className="group">
       <Link
-        className={`grid grid-cols-[65%_35%] lg:w-[65%] ${deleted ? "line-through" : ""}`}
+        className={`grid grid-cols-[65%_35%] w-[65%] ${deleted ? "line-through" : ""}`}
         to={to}
       >
         <p>{name}</p>

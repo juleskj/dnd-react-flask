@@ -16,6 +16,7 @@ import fromSlug from "../../utils/FromSlug";
 import toSlug from "../../utils/ToSlug";
 import ConfirmDelete from "../../components/ConfirmDelete";
 import InputField from "../../components/InputField";
+import ErrorPage from "../../components/ErrorPage";
 
 function WikiWorld() {
   const { slug } = useParams();
@@ -206,7 +207,15 @@ function WikiWorld() {
     }
   }, [categoryData]);
 
-  if (categoryError) return <p>{categoryError}</p>;
+  const { data: ownershipData } = useFetch(
+    `/api/wiki-owner/${encodeURIComponent(worldSlug)}`,
+  );
+
+  const isOwner = ownershipData?.is_owner === true;
+
+  if (categoryError) {
+    return <ErrorPage message={categoryError} />;
+  }
 
   if (categoryLoading) return null;
 
@@ -229,7 +238,7 @@ function WikiWorld() {
         className={`${isEditing ? "flex flex-col" : "lg:grid lg:grid-cols-2"} `}
       >
         <Breadcrumb></Breadcrumb>
-        {!isEditing && (
+        {!isEditing && isOwner && (
           <EditButton
             side="right"
             onEdit={startEdit}
@@ -238,7 +247,7 @@ function WikiWorld() {
         )}
       </div>
       <div className=" flex flex-col  lg:*:max-w-[40vw] gap-4">
-        {isEditing && (
+        {isEditing && isOwner && (
           <div className="flex flex-col gap-2">
             <InputField
               inputName="new-categori"
@@ -257,7 +266,7 @@ function WikiWorld() {
           </div>
         )}
 
-        {!isEditing && (
+        {!isEditing && isOwner && (
           <AddButton
             link="true"
             to={`/wiki/${worldSlug}/new-entry`}

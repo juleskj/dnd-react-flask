@@ -1,8 +1,21 @@
 import { useState, useRef, useEffect } from "react";
+import Toast from "../Toast";
 
 import AddButton from "../AddButton";
 
-function AddWikiBtn({ btnText, icon = "add", color = "teal", onAdd, api }) {
+function AddWikiBtn({
+  btnText,
+  icon = "add",
+  color = "teal",
+  onAdd,
+  api,
+  inputName,
+  setNewData,
+  createItem,
+  successHeader,
+  successMessage,
+  errorMessage,
+}) {
   const colors = {
     purple: "border-accent-300",
     teal: "border-main-300",
@@ -18,6 +31,22 @@ function AddWikiBtn({ btnText, icon = "add", color = "teal", onAdd, api }) {
 
   const [isOpen, setIsOpen] = useState(false);
   const menuRef = useRef(null);
+  const [title, setTitle] = useState("");
+
+  const [showToast, setShowToast] = useState(false);
+  const [toast, setToast] = useState({
+    state: "success",
+    toastHeader: successHeader,
+    toastMessage: successMessage,
+  });
+
+  const handleShow = () => {
+    setShowToast(true);
+
+    setTimeout(() => {
+      setShowToast(false);
+    }, 5000);
+  };
 
   // close menu when clicking outside
   useEffect(() => {
@@ -36,42 +65,94 @@ function AddWikiBtn({ btnText, icon = "add", color = "teal", onAdd, api }) {
 
   // handles the submit from the for man create an draft new world
 
-  const [title, setTitle] = useState("");
-
   async function handleSubmit(e) {
     e.preventDefault();
-    const form = e.target;
-    const formData = new FormData(form);
-
-    const formValues = {};
-    formData.forEach((value, key) => {
-      formValues[key] = value;
-    });
-
-    const response = await fetch(`/api/${api}`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(formValues),
-    });
 
     const trimmedTitle = title.trim();
     if (!trimmedTitle) return;
 
-    onAdd(trimmedTitle);
-    setTitle("");
-    setIsOpen(false);
+    try {
+      const form = e.target;
+      const formData = new FormData(form);
+
+      const formValues = {};
+      formData.forEach((value, key) => {
+        formValues[key] = value;
+      });
+
+      const response = await fetch(`${api}`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        credentials: "include",
+        body: JSON.stringify(formValues),
+      });
+
+      console.log("Response status:", response.status);
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw data;
+      }
+
+      // Transform backend response into the correct object
+      const newItem = createItem(data);
+
+      // Update parent state
+      setNewData((prev) => [...prev, newItem]);
+
+      setTitle("");
+      setIsOpen(false);
+
+      setToast({
+        state: "success",
+        toastHeader: successHeader,
+        toastMessage: successMessage,
+      });
+    } catch (error) {
+      console.error(errorMessage, error);
+      setToast({
+        state: "error",
+        toastHeader: "Something went wrong",
+        toastMessage: error.error || error.message || errorMessage,
+      });
+    }
+    handleShow();
   }
 
   return (
     <div ref={menuRef}>
-      <AddButton icon={icon} color={color} btnText={btnText} onClick={() => setIsOpen(true)} aria-label="Open menu" aria-expanded={isOpen}></AddButton>
+      <Toast
+        state={toast.state}
+        toastMessage={toast.toastMessage && toast.toastMessage}
+        toastHeader={toast.toastHeader}
+        showToast={showToast}
+      ></Toast>
+
+      <AddButton
+        icon={icon}
+        color={color}
+        btnText={btnText}
+        onClick={() => setIsOpen(true)}
+        aria-label="Open menu"
+        aria-expanded={isOpen}
+      ></AddButton>
 
       {isOpen && (
         <div className="mt-2 flex flex-row items-start gap-4 mr-2 z-50  w-full md:max-w-full lg:max-w-85 rounded-lg border-2 border-main-300 bg-light-100 p-3 shadow-lg">
-          <button className=" cursor-pointer" type="button" onClick={() => setIsOpen(false)} aria-label="Close menu">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" className="w-5 h-5 text-dark-100" aria-hidden="true">
+          <button
+            className=" cursor-pointer"
+            type="button"
+            onClick={() => setIsOpen(false)}
+            aria-label="Close menu"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 640 640"
+              className="w-5 h-5 text-dark-100"
+              aria-hidden="true"
+            >
               <path
                 fill="currentColor"
                 d="M183.1 137.4C170.6 124.9 150.3 124.9 137.8 137.4C125.3 149.9 125.3 170.2 137.8 182.7L275.2 320L137.9 457.4C125.4 469.9 125.4 490.2 137.9 502.7C150.4 515.2 170.7 515.2 183.2 502.7L320.5 365.3L457.9 502.6C470.4 515.1 490.7 515.1 503.2 502.6C515.7 490.1 515.7 469.8 503.2 457.3L365.8 320L503.1 182.6C515.6 170.1 515.6 149.8 503.1 137.3C490.6 124.8 470.3 124.8 457.8 137.3L320.5 274.7L183.1 137.4z"
@@ -79,13 +160,26 @@ function AddWikiBtn({ btnText, icon = "add", color = "teal", onAdd, api }) {
             </svg>
           </button>
 
-          <form className="grid grid-row-2 lg:grid-cols-[2fr_auto] gap-2 items-stretch" onSubmit={handleSubmit}>
+          <form
+            className="grid grid-row-2 lg:grid-cols-[2fr_auto] gap-2 items-stretch"
+            onSubmit={handleSubmit}
+          >
             <div>
               <label htmlFor="wiki-title">Give your work a title</label>
-              <input className="border-2 border-main-300 rounded-full py-1 px-2 w-full" id="wiki-title" value={title} onChange={(e) => setTitle(e.target.value)} required />
+              <input
+                className="border-2 border-main-300 rounded-full py-1 px-2 w-full"
+                id="wiki-title"
+                value={title}
+                name={inputName}
+                onChange={(e) => setTitle(e.target.value)}
+                required
+              />
             </div>
 
-            <button className="text-light-100 bg-main-300  p-2 rounded-[10px] w-full cursor-pointer" type="submit">
+            <button
+              className="text-light-100 bg-main-300  p-2 rounded-[10px] w-full cursor-pointer"
+              type="submit"
+            >
               Submit
             </button>
           </form>

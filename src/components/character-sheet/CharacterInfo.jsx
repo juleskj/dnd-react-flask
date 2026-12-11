@@ -22,7 +22,7 @@ const fieldInput =
 
 const fieldLabel = "text-xs uppercase tracking-widest text-main-300";
 
-function Field({ id, label, children }) {
+function Field({ id, label, children, disabled }) {
   return (
     <label htmlFor={id} className="flex flex-col-reverse gap-1">
       <span className={fieldLabel}>{label}</span>
@@ -31,7 +31,7 @@ function Field({ id, label, children }) {
   );
 }
 
-function CharacterInfo({ info, onInfoChange, level, onLevelChange }) {
+function CharacterInfo({ info, onInfoChange, level, onLevelChange, disabled }) {
   const handleChange = (e) => onInfoChange(e.target.name, e.target.value);
 
   // level is "" while the user is typing, so test for undefined, not falsiness
@@ -48,6 +48,7 @@ function CharacterInfo({ info, onInfoChange, level, onLevelChange }) {
           <Field id="xp" label="Experience points & level">
             <div className="flex gap-2">
               <input
+                disabled={disabled}
                 id="xp"
                 name="xp"
                 type="text"
@@ -59,6 +60,7 @@ function CharacterInfo({ info, onInfoChange, level, onLevelChange }) {
                 className={fieldInput}
               />
               <input
+                disabled={disabled}
                 id="level"
                 name="level"
                 type="text"
@@ -74,6 +76,7 @@ function CharacterInfo({ info, onInfoChange, level, onLevelChange }) {
 
           <Field id="alignment" label="Alignment">
             <select
+              disabled={disabled}
               id="alignment"
               name="alignment"
               value={info.alignment}
@@ -82,7 +85,7 @@ function CharacterInfo({ info, onInfoChange, level, onLevelChange }) {
             >
               <option value="">Choose...</option>
               {ALIGNMENTS.map((a) => (
-                <option key={a} value={a}>
+                <option key={a} value={a} disabled={disabled}>
                   {a}
                 </option>
               ))}
@@ -94,6 +97,7 @@ function CharacterInfo({ info, onInfoChange, level, onLevelChange }) {
       {fields.map((key) => (
         <Field id={key} label={LABELS[key] ?? key} key={key}>
           <input
+            disabled={disabled}
             id={key}
             name={key}
             type="text"

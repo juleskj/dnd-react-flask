@@ -6,6 +6,7 @@ import WikiWorld from "../../components/wiki/WikiWorld";
 import useFetch from "../../utils/useFetch";
 import toSlug from "../../utils/ToSlug";
 import Toast from "../../components/Toast";
+import ErrorPage from "../../components/ErrorPage";
 
 function Wiki() {
   const [worlds, setWorlds] = useState([]);
@@ -33,52 +34,8 @@ function Wiki() {
     }
   }, [data]);
 
-  async function addWorld(title) {
-    const trimmedTitle = title.trim();
-
-    if (!trimmedTitle) return;
-
-    try {
-      const response = await fetch("/api/create-wiki", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          wiki_title: trimmedTitle,
-        }),
-      });
-
-      const data = await response.json();
-
-      console.log(data);
-
-      if (!response.ok) {
-        throw data;
-      }
-
-      const newWorld = {
-        wiki_pk: data.wiki_pk,
-        wiki_name: data.wiki_title,
-      };
-
-      setToast({
-        state: "success",
-        toastHeader: "world created",
-        toastMessage: "your world has succsesfully been created",
-      });
-
-      setWorlds((prev) => [...prev, newWorld]);
-    } catch (error) {
-      setToast({
-        state: "error",
-        toastHeader: error.error,
-        toastMessage: error.message,
-      });
-
-      console.error("Error creating wiki:", error);
-    }
-    handleShow();
+  if (error) {
+    return <ErrorPage message={error} />;
   }
 
   return (
@@ -91,7 +48,19 @@ function Wiki() {
       ></Toast>
 
       <Breadcrumb></Breadcrumb>
-      <AddWikiBtn btnText="Create new world" onAdd={addWorld} />
+      <AddWikiBtn
+        btnText="Create new world"
+        setNewData={setWorlds}
+        createItem={(data) => ({
+          wiki_pk: data.wiki_pk,
+          wiki_name: data.wiki_title,
+        })}
+        api="/api/create-wiki"
+        inputName="wiki_title"
+        successHeader="world created"
+        successMessage="your world has succsesfully been created"
+        errorMessage="could not create world"
+      />
       <section
         id="wiki-worlds"
         className="flex flex-col gap-3 flex-1 rounded-[10px] bg-main-100/20 

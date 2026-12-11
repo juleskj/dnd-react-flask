@@ -1,51 +1,53 @@
-import { useState, useEffect } from "react";
 import MainLayout from "../../layouts/MainLayout";
+import { useState, useEffect } from "react";
+import { useParams } from "react-router";
 import WikiWorld from "../../components/wiki/WikiWorld";
 import AddWikiBtn from "../../components/wiki/AddWikiBtn";
+import GoBack from "../../components/navigation/GoBackBTN";
+import useFetch from "../../utils/useFetch";
+import ErrorPage from "../../components/ErrorPage";
 
 function Character() {
   const [characters, setCharacters] = useState([]);
+  const { campaign_pk } = useParams();
+
+  const characterUrl = campaign_pk
+    ? `/api/characters-in-campaign/${encodeURIComponent(campaign_pk)}`
+    : "/api/create-character-view";
+
+  const { data: characterData, loading, error } = useFetch(characterUrl);
 
   useEffect(() => {
-    fetch("/api/create-character-view")
-      .then((res) => {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return res.json();
-      })
-      .then((data) => setCharacters(data.characters))
-      .catch((error) => console.error("Error fetching data:", error));
-  }, []);
-
-  async function addCharacter(title) {
-    const newCharacter = {
-      character_pk: crypto.randomUUID().replaceAll("-", ""),
-      character_name: title,
-    };
-
-    try {
-      const response = await fetch("/api/create-character-view", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ newCharacter }),
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.error || "Failed to create character");
-      }
-
-      setCharacters((prev) => [...prev, newCharacter]);
-    } catch (error) {
-      console.error("Error creating character:", error);
+    if (characterData?.characters) {
+      setCharacters(characterData.characters);
     }
+  }, [characterData]);
+
+  if (error) {
+    return <ErrorPage message={error} />;
   }
 
-  console.log("characters:", characters, characters?.length);
-
   return (
-    <MainLayout headerTitle="Character" color="teal">
-      <AddWikiBtn btnText="Create new character" onAdd={addCharacter} />
+    <MainLayout
+      headerTitle={campaign_pk ? "Campaign Characters" : "My Characters"}
+      color="teal"
+    >
+      <GoBack fallback="/character" />
+      {!campaign_pk && (
+        <AddWikiBtn
+          btnText="Create new character"
+          setNewData={setCharacters}
+          createItem={(data) => ({
+            character_pk: data.character_pk,
+            character_name: data.character_name,
+          })}
+          inputName="character_name"
+          api="/api/create-character-view"
+          successHeader="character created"
+          successMessage="your character has succsesfully been created"
+          errorMessage="could not create character"
+        />
+      )}
       <section
         className="flex flex-col gap-3 flex-1 rounded-[10px] bg-main-100/20
         p-4 mt-4 lg:grid lg:grid-cols-3 lg:auto-rows-min lg:content-start"

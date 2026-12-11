@@ -9,15 +9,15 @@ function Campaigns() {
   const [campaigns, setCampaigns] = useState([]);
   const { isDM, loading } = userPermissions();
 
-  function addCampaign(title) {
-    const newCampaign = {
-      campaign_pk: crypto.randomUUID(),
-      campaign_name: title,
-      slug: title.toLowerCase().replace(/\s+/g, "-"),
-    };
-    // later save to local storage
-    setCampaigns((prev) => [...prev, newCampaign]);
-  }
+  // function addCampaign(title) {
+  //   const newCampaign = {
+  //     campaign_pk: crypto.randomUUID(),
+  //     campaign_name: title,
+  //     slug: title.toLowerCase().replace(/\s+/g, "-"),
+  //   };
+  //   // later save to local storage
+  //   setCampaigns((prev) => [...prev, newCampaign]);
+  // }
 
   useEffect(() => {
     async function getCampaigns() {
@@ -44,8 +44,18 @@ function Campaigns() {
       {!loading && isDM && (
         <AddWikiBtn
           btnText="Create new campaign"
-          onAdd={addCampaign}
-          api="create-campaign"
+          setNewData={setCampaigns}
+          createItem={(data) => ({
+            campaign_pk: data.campaign_pk,
+            campaign_name: data.campaign_name,
+            slug: data.campaign_name.toLowerCase().replace(/\s+/g, "-"),
+          })}
+          // onAdd={addCampaign}
+          inputName="title"
+          api="/api/create-campaign"
+          successHeader="campaign created"
+          successMessage="your campaign has succsesfully been created"
+          errorMessage="could not create campaign"
         />
       )}
       <section className="grid md:grid-cols-2 gap-y-4 gap-x-8 my-8">

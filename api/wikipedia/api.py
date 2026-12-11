@@ -170,6 +170,27 @@ def create_entries(slug = ""):
             
             db,cursor = dnd.db()
 
+            q = """
+                SELECT EXISTS (
+                    SELECT 1
+                    FROM wiki_entries AS e
+                    JOIN wiki_categories AS c
+                        ON e.category_fk = c.category_pk
+                    JOIN wikipedia AS w
+                        ON c.wiki_fk = w.wiki_pk
+                    WHERE e.entry_name = %s
+                    AND w.wiki_name = %s
+                ) AS name_exists
+            """
+
+            cursor.execute(q, (entry_title, wiki_name))
+            result = cursor.fetchone()
+
+            if result["name_exists"]:
+                return {
+                    "error": f"An entry named '{entry_title}' already exists in this wiki."
+                }, 409
+
             category_pk = wh.create_of_get_category(category_is_new,cursor,wiki_name,category_name)
             
 
@@ -226,6 +247,43 @@ def create_entries(slug = ""):
             if "db" in locals(): db.close()
 
     
+@wiki.route('/api/wiki-owner/<slug>', methods=['GET'])
+def get_wiki_ownership(slug = ""):
+    name = slug.replace("-", " ")
+    try:
+        user = dnd.validate_user()
+
+        if not user:
+            return {"error": "You must be logged in"}, 401
+
+        user_pk = user["user_pk"]
+
+        db, cursor = dnd.db()
+
+        q = """
+            SELECT EXISTS (
+                SELECT 1
+                FROM wikipedia
+                WHERE wiki_name = %s
+                  AND user_fk = %s
+            ) AS owns_wiki
+        """
+
+        cursor.execute(q, (name, user_pk))
+        result = cursor.fetchone()
+
+        return {"is_owner": bool(result["owns_wiki"])}, 200
+
+    except Exception as ex:
+        print("CHECK WIKI OWNERSHIP ERROR:", repr(ex))
+        return {"error": "System under maintenance"}, 500
+
+    
+    finally:
+        if "db" in locals():
+            db.close()
+        if "cursor" in locals():
+            cursor.close()
 
 
 
@@ -245,7 +303,7 @@ def get_categories(slug = ""):
         ic(slug, name, rows)
 
         if not rows:
-            return {"error": "Wiki not found"}, 404
+            return {"error": "this wiki does not exsist"}, 404
 
         categories = {}
         for row in rows:
@@ -315,7 +373,7 @@ def edit_entry(entry_pk):
 
         if not entry_row:
             db.rollback()
-            return {"error": "Entry not found"}, 404
+            return {"error": "this entry does not exist"}, 404
 
         wiki_name = entry_row["wiki_name"]
 
@@ -482,7 +540,7 @@ def edit_entry(entry_pk):
 def delete_entry(slug):
     try:
         if not v.validate_uuid4_without_dashes(slug):
-                return {"error": "Invalid character_pk"}, 400
+                return {"error": "Invalid character id"}, 400
         
         entry_pk = slug
         

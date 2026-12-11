@@ -2,11 +2,55 @@ from flask import Blueprint, request, session, jsonify, send_from_directory
 from icecream import ic
 
 import dnd
-import  json
+import  json, time, uuid
+
 
 import validate as v
 
+
+
 character = Blueprint('character', __name__)
+
+
+@character.route('/api/character-owner/<character_pk>', methods=['GET'])
+def get_character_owner(character_pk):
+    try:
+        user = dnd.validate_user()
+
+        if not user:
+            return {"error": "You must be logged in"}, 401
+
+        user_pk = user["user_pk"]
+
+        db, cursor = dnd.db()
+
+        q = """
+            SELECT EXISTS (
+                SELECT 1
+                FROM characters
+                WHERE character_pk = %s
+                  AND user_fk = %s
+            ) AS owns_character
+        """
+
+        cursor.execute(q, (character_pk, user_pk))
+        result = cursor.fetchone()
+
+        return {"is_owner": bool(result["owns_character"])}, 200
+
+    except Exception as ex:
+        print("CHECK CHARACTER OWNERSHIP ERROR:", repr(ex))
+        return {"error": "System under maintenance"}, 500
+
+    
+    finally:
+        if "db" in locals():
+            db.close()
+        if "cursor" in locals():
+            cursor.close()
+        
+
+
 
 @character.route('/api/create-character-view', methods=['POST','GET'])
 def create_character_view():
@@ -14,27 +58,29 @@ def create_character_view():
     if request.method == "POST":
         user = session.get("user")
         try:
-
             
             user_pk = user["user_pk"]
 
             data= request.get_json(silent=True) or {}
-            new_char = data.get("newCharacter") or {}
-
-            character_name = v.validate_text(new_char.get("character_name", ""))
-            character_id = v.validate_uuid4_without_dashes(new_char.get("character_pk", ""))
+            
+            character_name = v.validate_text(data.get("character_name", ""))
+            character_id = uuid.uuid4().hex
+            epoch_now = int(time.time())
 
             db, cursor = dnd.db()
-            q="INSERT INTO `characters`(`character_pk`, `user_fk`, `character_name`) VALUES (%s,%s,%s)"
-            cursor.execute(q,(character_id,user_pk,character_name))
+            q="INSERT INTO `characters`(`character_pk`, `user_fk`, `character_name`, `character_created_at`) VALUES (%s,%s,%s,%s)"
+            cursor.execute(q,(character_id,user_pk,character_name,epoch_now))
 
             db.commit()
 
-            return jsonify({
+            return {
                 "success": True,
                 "message": "character sheet created successfully",
+                "character_name":character_name,
+                "character_pk":character_id
+
                   
-            }), 201
+            }, 201
         
         except Exception as ex:
             ic(ex)
@@ -98,20 +144,20 @@ def clean(value):
 
 @character.route('/api/character-sheet/<character_pk>', methods=['GET', 'POST'])
 def character_sheet(character_pk):
-    user = session.get("user")
+    
     
     if not v.validate_uuid4_without_dashes(character_pk):
-        return {"error": "Invalid character_pk"}, 400
+        return {"error": "Invalid character id"}, 400
     
     try:
-        user_pk = user["user_pk"]
+        
         db, cursor = dnd.db()
         db.start_transaction()
         cursor.execute(
             """SELECT c.character_name, s.sheet FROM characters c
                LEFT JOIN character_sheets s ON s.character_fk = c.character_pk
-               WHERE c.character_pk = %s AND c.user_fk = %s""",
-            (character_pk, user_pk))
+               WHERE c.character_pk = %s """,
+            (character_pk,))
         row = cursor.fetchone()
         if not row:
             return {"error": "Character not found"}, 404
@@ -155,7 +201,7 @@ def character_sheet(character_pk):
 def delete_char_sheet(character_pk):
     user = session.get("user")
     if not v.validate_uuid4_without_dashes(character_pk):
-        return {"error": "Invalid character_pk"}, 400
+        return {"error": "Invalid character id"}, 400
 
     if not user_pk:
         return {"error": "Unauthorized"}, 401
@@ -178,3 +224,244 @@ def delete_char_sheet(character_pk):
     finally:
         if "db" in locals(): db.close()
         if "cursor" in locals(): cursor.close()
+
+
+
+
+@character.route("/api/charcter-in-campaign/<character_pk>", methods=["GET"])
+def get_character_in_campaign(character_pk):
+    try:
+        user = dnd.validate_user()
+
+        user_pk = user["user_pk"]
+
+        if not user_pk:
+            return {"error": "You must be logged in"}, 401
+
+        ic("uuuuuuuser" + user_pk)
+        character_pk = v.validate_uuid4_without_dashes(character_pk)
+
+        if not character_pk:
+            return {"error": "Invalid character ID"}, 400
+
+        db, cursor = dnd.db()
+
+        q = """
+            SELECT
+                c.campaign_pk,
+                c.campaign_name
+            FROM character_in_campaign AS cic
+            JOIN campaigns AS c
+                ON c.campaign_pk = cic.campaign_fk
+            JOIN characters AS ch
+                ON ch.character_pk = cic.character_fk
+            WHERE cic.character_fk = %s
+              AND ch.user_fk = %s
+        """
+
+        cursor.execute(q, (character_pk, user_pk))
+        character_in_campaign = cursor.fetchall()
+
+        return {
+            "character_in_campaign": character_in_campaign
+        }, 200
+
+    except Exception as ex:
+        if db:
+            db.rollback()
+
+        print("GET CHARACTER CAMPAIGNS ERROR:", repr(ex))
+        return {"error": "System under maintenance"}, 500
+
+    finally:
+        if "cursor" in locals():
+            cursor.close()
+        if "db" in locals():
+            db.close()
+
+
+
+
+
+@character.route("/api/charcter-in-campaign", methods=["POST"])
+def add_character_to_campaign():
+    try:
+        user = dnd.validate_user()
+
+        if not user:
+            return {"error": "You must be logged in"}, 401
+
+       
+        data = request.get_json()
+
+        campaign_fk = data.get("campaign_fk")
+        character_fk = data.get("character_fk")
+
+        if not campaign_fk or not character_fk:
+            return {"error": "Missing campaign or character ID"}, 400
+
+        db, cursor = dnd.db()
+
+        # Check if relationship already exists
+        q = """
+            SELECT 1 FROM character_in_campaign
+            WHERE campaign_fk = %s AND character_fk = %s
+        """
+        cursor.execute(q, (campaign_fk, character_fk))
+
+        if cursor.fetchone():
+            return {"error": "Character already belongs to this campaign"}, 409
+
+        # Add relationship
+        q = """
+            INSERT INTO character_in_campaign
+            (campaign_fk, character_fk)
+            VALUES (%s, %s)
+        """
+        cursor.execute(q, (campaign_fk, character_fk))
+
+        db.commit()
+
+        return {
+            "message": "Character added to campaign",
+            "campaign_fk": campaign_fk,
+            "character_fk": character_fk
+        }, 201
+
+    except Exception as ex:
+        if "db" in locals():
+            db.rollback()
+
+        print("ADD CHARACTER TO CAMPAIGN ERROR:", repr(ex))
+        return {"error": "System under maintenance"}, 500
+
+    finally:
+        if "cursor" in locals():
+            cursor.close()
+        if "db" in locals():
+            db.close()
+
+
+
+
+@character.route("/api/charcter-in-campaign", methods=["DELETE"])
+def delete_character_to_campaign():
+    try:
+        user = dnd.validate_user()
+        user_pk = user["user_pk"]
+
+        if not user:
+            return {"error": "You must be logged in"}, 401
+
+       
+        data = request.get_json()
+
+        campaign_fk = data.get("campaign_fk")
+        character_fk = data.get("character_fk")
+
+        if not campaign_fk or not character_fk:
+            return {"error": "Missing campaign or character ID"}, 400
+
+        db, cursor = dnd.db()
+        
+
+        # delete character  from campaign
+        db.start_transaction()
+
+        q = """
+            DELETE cic
+            FROM character_in_campaign AS cic
+            JOIN characters AS ch
+                ON ch.character_pk = cic.character_fk
+            WHERE cic.character_fk = %s
+              AND cic.campaign_fk = %s
+              AND ch.user_fk = %s
+        """
+
+        cursor.execute(q, (character_fk, campaign_fk, user_pk))
+
+        if cursor.rowcount == 0:
+            db.rollback()
+            return {"error": "Character was not found in this campaign"}, 404
+    
+        db.commit()
+
+        return {
+            "message": "Character removed from campaign",
+            "campaign_fk": campaign_fk,
+            "character_fk": character_fk
+        }, 201
+
+    except Exception as ex:
+        if "db" in locals():
+            db.rollback()
+
+     
+        return {"error": "System under maintenance"}, 500
+
+    finally:
+        if "cursor" in locals():
+            cursor.close()
+        if "db" in locals():
+            db.close()
+
+
+@character.route("/api/characters-in-campaign/<campaign_pk>", methods=["GET"])
+def get_all_character_in_campaign(campaign_pk):
+    try:
+        user = dnd.validate_user()
+        
+        if not user:
+            return {"error": "You must be logged in"}, 401
+
+        
+        campaign_pk = v.validate_uuid4_without_dashes(campaign_pk)
+        
+    
+        if not campaign_pk :
+            return {"error": "Missing campaign or character ID"}, 404
+
+        db, cursor = dnd.db()   
+
+
+          # Check if campaign exists
+        q = """
+            SELECT campaign_pk
+            FROM campaigns
+            WHERE campaign_pk = %s
+        """
+        cursor.execute(q, (campaign_pk,))
+        campaign = cursor.fetchone()
+
+        if not campaign:
+            return {"error": "Campaign does not exist"}, 404
+
+        q = """
+            SELECT ch.*
+            FROM character_in_campaign AS cic
+            JOIN characters AS ch
+                ON cic.character_fk = ch.character_pk
+            WHERE cic.campaign_fk = %s
+        """
+
+        cursor.execute(q, (campaign_pk,))
+        characters = cursor.fetchall()
+
+        return {
+            "message": "get all charcters from campaign",
+            "characters": characters,
+           
+        }, 201
+
+    except Exception as ex:
+        if "db" in locals():
+            db.rollback()
+
+     
+        return {"error": "System under maintenance"}, 500
+
+    finally:
+        if "cursor" in locals():
+            cursor.close()
+        if "db" in locals():
+            db.close()
