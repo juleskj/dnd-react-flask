@@ -35,7 +35,10 @@ function App() {
       <Route path="/" element={<Home />} />
       <Route path="/calendar" element={<Calendar />} />
       <Route path="/character" element={<Character />} />
-      <Route path="/campaigns/:campaignPk/characters" element={<Character />} />
+      <Route
+        path="/campaigns/:campaign_pk/characters"
+        element={<Character />}
+      />
       <Route path="/character/:characterPk" element={<CharacterEntry />} />
 
       {/* sing up and login pages */}

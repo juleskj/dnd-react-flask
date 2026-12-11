@@ -9,10 +9,10 @@ import ErrorPage from "../../components/ErrorPage";
 
 function Character() {
   const [characters, setCharacters] = useState([]);
-  const { campaignPk } = useParams();
+  const { campaign_pk } = useParams();
 
-  const characterUrl = campaignPk
-    ? `/api/characters-in-campaign/${encodeURIComponent(campaignPk)}`
+  const characterUrl = campaign_pk
+    ? `/api/characters-in-campaign/${encodeURIComponent(campaign_pk)}`
     : "/api/create-character-view";
 
   const { data: characterData, loading, error } = useFetch(characterUrl);
@@ -29,11 +29,11 @@ function Character() {
 
   return (
     <MainLayout
-      headerTitle={campaignPk ? "Campaign Characters" : "My Characters"}
+      headerTitle={campaign_pk ? "Campaign Characters" : "My Characters"}
       color="teal"
     >
       <GoBack fallback="/character" />
-      {!campaignPk && (
+      {!campaign_pk && (
         <AddWikiBtn
           btnText="Create new character"
           setNewData={setCharacters}
