@@ -68,7 +68,7 @@ function NewSession() {
     }
 
     loadSession();
-  }, [session_pk]);
+  }, [session_pk, ENTRY_DATA, entryKey]);
 
   function updateField(field, value) {
     setEntry((prev) => ({ ...prev, [field]: value }));
