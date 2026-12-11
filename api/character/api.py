@@ -112,12 +112,12 @@ def create_character_view():
 
                 
 
-                return jsonify({
-                            "success": True,
-                            "message": "characters fetched successfully",
-                            "characters": characters     
-                            
-                }), 200
+                return {
+                    "success": True,
+                    "message": "characters fetched successfully",
+                    "characters": characters     
+                    
+                }, 200
             
             except Exception as ex:
                 ic(ex)
@@ -467,11 +467,12 @@ def delete_character_to_campaign():
 def get_all_character_in_campaign(campaign_pk):
     try:
         user = dnd.validate_user()
-        user = user["user_pk"]
         
         if not user:
             return {"error": "You must be logged in"}, 401
 
+        
+        user_pk = user["user_pk"]
         
         campaign_pk = v.validate_uuid4_without_dashes(campaign_pk)
         
@@ -501,17 +502,19 @@ def get_all_character_in_campaign(campaign_pk):
                 ON cic.character_fk = ch.character_pk
             WHERE cic.campaign_fk = %s
         """
-
         cursor.execute(q, (campaign_pk,))
         characters = cursor.fetchall()
 
-        
-        
+        has_my_character = any(
+            str(ch["user_fk"]) == str(user_pk)
+            for ch in characters
+        )
+
         return {
-            "message": "get all charcters from campaign",
+            "message": "Successfully retrieved campaign characters",
             "characters": characters,
-           
-        }, 201
+            "has_my_character": has_my_character,
+        }, 200
 
     except Exception as ex:
         if "db" in locals():

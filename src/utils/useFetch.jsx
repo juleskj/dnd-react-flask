@@ -2,10 +2,17 @@ import { useState, useEffect } from "react";
 
 function useFetch(url) {
   const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(Boolean(url));
   const [error, setError] = useState(null);
 
   useEffect(() => {
+    if (!url) {
+      setData(null);
+      setLoading(false);
+      setError(null);
+      return;
+    }
+
     const controller = new AbortController();
 
     async function fetchData() {
@@ -15,15 +22,25 @@ function useFetch(url) {
       try {
         const response = await fetch(url, {
           signal: controller.signal,
+          credentials: "include",
+          headers: {
+            Accept: "application/json",
+          },
         });
 
-        if (!response.ok) {
-          const result = await response.json();
+        const contentType = response.headers.get("content-type");
 
-          throw new Error(result.error || "Failed to fetch data");
+        if (!contentType?.includes("application/json")) {
+          throw new Error(
+            `Expected JSON but received ${contentType || "an unknown response"}. Check the API URL and Flask route.`,
+          );
         }
 
         const result = await response.json();
+
+        if (!response.ok) {
+          throw new Error(result.error || "Failed to fetch data");
+        }
 
         setData(result);
       } catch (err) {
