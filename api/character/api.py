@@ -253,7 +253,7 @@ def get_character_in_campaign(character_pk):
         if not user_pk:
             return {"error": "You must be logged in"}, 401
 
-        ic("uuuuuuuser" + user_pk)
+       
         character_pk = v.validate_uuid4_without_dashes(character_pk)
 
         if not character_pk:
@@ -277,8 +277,25 @@ def get_character_in_campaign(character_pk):
         cursor.execute(q, (character_pk, user_pk))
         character_in_campaign = cursor.fetchall()
 
+        q = """
+            SELECT DISTINCT
+                c.campaign_pk,
+                c.campaign_name
+            FROM character_in_campaign AS cic
+            JOIN characters AS ch
+                ON ch.character_pk = cic.character_fk
+            JOIN campaigns AS c
+                ON c.campaign_pk = cic.campaign_fk
+            WHERE ch.user_fk = %s
+            AND cic.character_fk != %s
+        """
+
+        cursor.execute(q, (user_pk, character_pk))
+        other_character_campaigns = cursor.fetchall()
+
         return {
-            "character_in_campaign": character_in_campaign
+            "character_in_campaign": character_in_campaign,
+            "other_character_campaigns": other_character_campaigns
         }, 200
 
     except Exception as ex:
@@ -298,16 +315,21 @@ def get_character_in_campaign(character_pk):
 
 
 
+
 @character.route("/api/charcter-in-campaign", methods=["POST"])
 def add_character_to_campaign():
+    db = None
+    cursor = None
+
     try:
         user = dnd.validate_user()
 
         if not user:
             return {"error": "You must be logged in"}, 401
 
-       
-        data = request.get_json()
+        user_pk = user["user_pk"]
+
+        data = request.get_json(silent=True) or {}
 
         campaign_fk = data.get("campaign_fk")
         character_fk = data.get("character_fk")
@@ -317,20 +339,40 @@ def add_character_to_campaign():
 
         db, cursor = dnd.db()
 
-        # Check if relationship already exists
+        # Check that the character belongs to the logged-in user
         q = """
-            SELECT 1 FROM character_in_campaign
-            WHERE campaign_fk = %s AND character_fk = %s
+            SELECT character_pk
+            FROM characters
+            WHERE character_pk = %s
+              AND user_fk = %s
         """
-        cursor.execute(q, (campaign_fk, character_fk))
+        cursor.execute(q, (character_fk, user_pk))
 
-        if cursor.fetchone():
-            return {"error": "Character already belongs to this campaign"}, 409
+        if not cursor.fetchone():
+            return {"error": "Character not found or not yours"}, 403
 
-        # Add relationship
+        # Check whether this user already has a character in this campaign
+        q = """
+            SELECT cic.character_fk
+            FROM character_in_campaign AS cic
+            JOIN characters AS ch
+                ON ch.character_pk = cic.character_fk
+            WHERE cic.campaign_fk = %s
+              AND ch.user_fk = %s
+            LIMIT 1
+        """
+        cursor.execute(q, (campaign_fk, user_pk))
+        existing_character = cursor.fetchone()
+
+        if existing_character:
+            return {
+                "error": "You already have a character in this campaign."
+            }, 409
+
+        # Insert relationship
         q = """
             INSERT INTO character_in_campaign
-            (campaign_fk, character_fk)
+                (campaign_fk, character_fk)
             VALUES (%s, %s)
         """
         cursor.execute(q, (campaign_fk, character_fk))
@@ -338,24 +380,24 @@ def add_character_to_campaign():
         db.commit()
 
         return {
+            "success": True,
             "message": "Character added to campaign",
             "campaign_fk": campaign_fk,
             "character_fk": character_fk
         }, 201
 
     except Exception as ex:
-        if "db" in locals():
+        if db:
             db.rollback()
 
         print("ADD CHARACTER TO CAMPAIGN ERROR:", repr(ex))
-        return {"error": "System under maintenance"}, 500
+        return {"error": "Could not add character to campaign"}, 500
 
     finally:
-        if "cursor" in locals():
+        if cursor:
             cursor.close()
-        if "db" in locals():
+        if db:
             db.close()
-
 
 
 
@@ -425,6 +467,7 @@ def delete_character_to_campaign():
 def get_all_character_in_campaign(campaign_pk):
     try:
         user = dnd.validate_user()
+        user = user["user_pk"]
         
         if not user:
             return {"error": "You must be logged in"}, 401
@@ -462,6 +505,8 @@ def get_all_character_in_campaign(campaign_pk):
         cursor.execute(q, (campaign_pk,))
         characters = cursor.fetchall()
 
+        
+        
         return {
             "message": "get all charcters from campaign",
             "characters": characters,

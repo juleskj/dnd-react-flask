@@ -31,7 +31,11 @@ export default function InputField({
       <label htmlFor={iDhtmlFor} className={`${colors[color].text} text-xl!`}>
         {labelText}
       </label>
-      {inputRequirements && <p className={`${colors[color].requirments} text-sm!`}>{inputRequirements}</p>}
+      {inputRequirements && (
+        <p className={`${colors[color].requirments} text-sm!`}>
+          {inputRequirements}
+        </p>
+      )}
       <input
         type={type}
         id={iDhtmlFor}

@@ -15,7 +15,7 @@ import Stabilized from "../../components/character-sheet/Stabilized";
 import EditButton from "../../components/EditButton";
 import Button from "../../components/Button";
 import SaveStatusComp from "../../components/SaveStatusComp";
-import CharacterInCampaign from "../../components/character-sheet/CharacterInCampaign";
+import RelationshipPicker from "../../components/character-sheet/RelationshipPicker";
 import GoBack from "../../components/navigation/GoBackBTN";
 import ErrorPage from "../../components/ErrorPage";
 import CharacterLinkField from "../../components/character-sheet/CharacterLinkField";
@@ -27,6 +27,7 @@ import useFetch from "../../utils/useFetch";
 function Character() {
   const { characterPk } = useParams();
   const [characterCampaigns, setCharacterCampaigns] = useState([]);
+  const [otherCharacterCampaigns, setOtherCharacterCampaigns] = useState([]);
   const [campaigns, setCampaigns] = useState([]);
 
   // checks the owner ship of the character
@@ -83,6 +84,9 @@ function Character() {
     if (characterInCampaignData) {
       setCharacterCampaigns(
         characterInCampaignData.character_in_campaign || [],
+      );
+      setOtherCharacterCampaigns(
+        characterInCampaignData.other_character_campaigns || [],
       );
     }
   }, [characterInCampaignData]);
@@ -174,20 +178,25 @@ function Character() {
             side="right"
             onDelete={handleOpen}
           ></EditButton>
-          <div className=" md:max-w-[50%] lg:max-w-[30%]">
-            <CharacterInCampaign
-              character={{
-                character_pk: characterPk,
-                character_name: c.name,
-              }}
-              campaigns={campaigns}
-              characterCampaigns={characterCampaigns}
-              onChange={setCharacterCampaigns}
-              onRemove={removeFromCampaign}
-            />
+          <div className="grid grid-cols-2 items-start  gap-10 ">
             <CharacterLinkField
               value={c.characterLink}
               onChange={(url) => setField("characterLink", url)}
+            />
+            <RelationshipPicker
+              items={campaigns}
+              selectedItems={characterCampaigns}
+              unavailableItems={otherCharacterCampaigns}
+              onChange={setCharacterCampaigns}
+              onRemove={removeFromCampaign}
+              itemId="campaign_pk"
+              itemName="campaign_name"
+              buttonText="Add character to campaign"
+              getBody={(campaign) => ({
+                campaign_fk: campaign.campaign_pk,
+                character_fk: characterPk,
+              })}
+              title="add to campaign"
             />
           </div>
         </>

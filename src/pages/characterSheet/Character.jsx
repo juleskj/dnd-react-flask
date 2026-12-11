@@ -6,6 +6,7 @@ import AddWikiBtn from "../../components/wiki/AddWikiBtn";
 import GoBack from "../../components/navigation/GoBackBTN";
 import useFetch from "../../utils/useFetch";
 import ErrorPage from "../../components/ErrorPage";
+import CharacterInCampaign from "../../components/character-sheet/RelationshipPicker";
 
 function Character() {
   const [characters, setCharacters] = useState([]);
@@ -33,7 +34,7 @@ function Character() {
       color="teal"
     >
       <GoBack fallback="/character" />
-      {!campaign_pk && (
+      {!campaign_pk ? (
         <AddWikiBtn
           btnText="Create new character"
           setNewData={setCharacters}
@@ -47,6 +48,10 @@ function Character() {
           successMessage="your character has succsesfully been created"
           errorMessage="could not create character"
         />
+      ) : (
+        <div className=" md:max-w-[50%] lg:max-w-[30%]">
+          <CharacterInCampaign />
+        </div>
       )}
       <section
         className="flex flex-col gap-3 flex-1 rounded-[10px] bg-main-100/20
