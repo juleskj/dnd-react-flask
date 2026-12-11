@@ -247,7 +247,43 @@ def create_entries(slug = ""):
             if "db" in locals(): db.close()
 
     
+@wiki.route('/api/wiki-owner/<slug>', methods=['GET'])
+def get_wiki_ownership(slug = ""):
+    name = slug.replace("-", " ")
+    try:
+        user = dnd.validate_user()
 
+        if not user:
+            return {"error": "You must be logged in"}, 401
+
+        user_pk = user["user_pk"]
+
+        db, cursor = dnd.db()
+
+        q = """
+            SELECT EXISTS (
+                SELECT 1
+                FROM wikipedia
+                WHERE wiki_name = %s
+                  AND user_fk = %s
+            ) AS owns_wiki
+        """
+
+        cursor.execute(q, (name, user_pk))
+        result = cursor.fetchone()
+
+        return {"is_owner": bool(result["owns_wiki"])}, 200
+
+    except Exception as ex:
+        print("CHECK WIKI OWNERSHIP ERROR:", repr(ex))
+        return {"error": "System under maintenance"}, 500
+
+    
+    finally:
+        if "db" in locals():
+            db.close()
+        if "cursor" in locals():
+            cursor.close()
 
 
 
