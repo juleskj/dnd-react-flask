@@ -8,12 +8,14 @@ import { useState, useEffect } from "react";
 import AddButton from "../../components/AddButton";
 import JoinButton from "../../components/JoinButton";
 import AddNoteSVG from "../../assets/text-edit.svg";
+import ConfirmDelete from "../../components/ConfirmDelete";
 
 function SessionEntry() {
   const { campaignSlug, sessionSlug } = useParams();
   const [session, setSession] = useState([]);
   const [isOpen, setIsOpen] = useState(false);
-  const [isCreator, setIsCreator] = useState(false);
+  const [openInputField, setOpenInputField] = useState(false);
+  const [isOwner, setIsOwner] = useState(false);
   const [playerNote, setPlayerNote] = useState([]);
   const [playerNoteInput, setPlayerNoteInput] = useState("");
   const [participants, setParticipants] = useState([]);
@@ -43,7 +45,7 @@ function SessionEntry() {
         setSession(data.session);
         setParticipants(data.participants);
         setPlayerNote(data.player_note);
-        setIsCreator(data.is_user_creator);
+        setIsOwner(data.is_user_creator);
       } catch (error) {
         console.error("Error fetching session:", error);
       }
@@ -79,7 +81,7 @@ function SessionEntry() {
       if (!response.ok) {
         throw new Error("Could not delete session");
       }
-      navigate(`/campaigns/${campaignSlug}/sessions`);
+      navigate(`/campaigns/${campaignSlug}/sessions?campaign_id=${campaign_pk}`);
     } catch (error) {
       console.error("Error deleting session:", error);
     }
@@ -129,7 +131,7 @@ function SessionEntry() {
       }
       setPlayerNote({ player_note_text: data.player_note });
       setPlayerNoteInput("");
-      setIsOpen(false);
+      setOpenInputField(false);
     } catch (error) {
       console.error("Error creating player_note:", error);
     }
@@ -137,6 +139,7 @@ function SessionEntry() {
 
   return (
     <MainLayout headerTitle={session.session_name} color="purple">
+      <ConfirmDelete isOpen={isOpen} deleteText="Are you sure you want to delete this session" onDelete={deleteSession} setIsOpen={setIsOpen}></ConfirmDelete>
       <Breadcrumb />
       <div className="flex justify-between gap-2 mb-4">
         <div className="w-40 sm:w-60">
@@ -146,7 +149,7 @@ function SessionEntry() {
       </div>
       <section className="grid gap-6 border-solid border-2 rounded-lg p-6">
         <header className="flex justify-between">
-          <div>
+          <div className="min-w-120">
             <p>
               {new Date(session.session_date).toLocaleString("da-DK", {
                 day: "2-digit",
@@ -162,13 +165,13 @@ function SessionEntry() {
             </span>
             <h1 className="text-5xl!">{session.session_name}</h1>
           </div>
-          {isCreator && (
+          {isOwner && (
             <EditButton
               side="right"
               onEdit={() => {
                 navigate(`/campaigns/${campaignSlug}/sessions/edit-session?campaign_id=${campaign_pk}&session_id=${session_pk}`);
               }}
-              onDelete={deleteSession}
+              onDelete={() => setIsOpen(true)}
             />
           )}
         </header>
@@ -186,8 +189,8 @@ function SessionEntry() {
             <p className="text-lg! font-semibold">Player notes: </p>
             <p>{playerNote.player_note_text}</p>
           </div>
-        ) : !isOpen ? (
-          <button onClick={() => setIsOpen(true)} className="flex cursor-pointer text-lg! underline gap-2 items-center">
+        ) : !openInputField ? (
+          <button onClick={() => setOpenInputField(true)} className="flex cursor-pointer text-lg! underline gap-2 items-center">
             Add a note <img className="h-10" src={AddNoteSVG} alt="text edit icon" />
           </button>
         ) : (

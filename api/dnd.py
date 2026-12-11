@@ -58,8 +58,29 @@ def validate_user():
 ##############################
 
 
-def validate_dm(user):
-    return int(user["user_role"]) in [2, 3]
+def validate_dm(user=None):
+    try:
+        if not user:
+            user = validate_user()
+
+        if not user:
+            return False
+
+        database, cursor = db()
+        q = " SELECT role_fk FROM user_roles WHERE user_fk = %s"
+        cursor.execute(q, (user["user_pk"],))
+        user_roles = cursor.fetchall()
+
+        return any(int(role["role_fk"]) in [2, 3] for role in user_roles)
+    except Exception as ex:
+        ic(ex)
+        return False
+
+    finally:
+        if "cursor" in locals():
+            cursor.close()
+        if "database" in locals():
+            database.close()
 
 
 ##############################
