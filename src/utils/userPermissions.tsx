@@ -16,7 +16,7 @@ export default function userPermissions() {
         }
 
         const data = await response.json();
-        setIsDM([2, 3].includes(Number(data.user.user_role)));
+        setIsDM([2, 3].includes(Number(data.user_role)));
       } catch (error) {
         console.error("Error fetching permissions:", error);
       } finally {

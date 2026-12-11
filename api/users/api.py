@@ -93,7 +93,6 @@ def login():
             "user_pk": user["user_pk"],
             "user_username": user["user_username"],
             "user_email": user["user_email"],
-            "user_role": user["role_fk"],
         }
 
         return {"message": "User logged in successfully"}, 201
@@ -182,12 +181,26 @@ def get_users():
 
 @users.route("/get-user", methods=["GET"])
 def get_user():
-    user = session.get("user")
+    try:
+        user = session.get("user")
 
-    if not user:
-        return {"error": "Not logged in"}, 401
+        if not user:
+            return {"error": "Not logged in"}, 401
 
-    return {"user": user}, 200
+        db, cursor = dnd.db()
+        q = "SELECT user_roles.role_fk FROM user_roles WHERE user_roles.user_fk = %s"
+        cursor.execute(q, (user["user_pk"],))
+        user_role = cursor.fetchone()
+
+        return {"user": user, "user_role": user_role["role_fk"]}, 200
+    except Exception as ex:
+        ic(ex)
+        return {"error": "Could not fetch user"}, 500
+    finally:
+        if "cursor" in locals():
+            cursor.close()
+        if "db" in locals():
+            db.close()
 
 
 @users.route("/verify-account/<verification_key>", methods=["GET"])

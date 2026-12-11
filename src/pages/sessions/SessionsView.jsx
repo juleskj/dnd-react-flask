@@ -17,6 +17,7 @@ function SessionsView() {
   const [sessions, setSessions] = useState([]);
   const { isDM, loading } = userPermissions();
   const [searchParams] = useSearchParams();
+  const currentDate = Date.now();
 
   const campaign_pk = searchParams.get("campaign_id");
 
@@ -79,6 +80,7 @@ function SessionsView() {
                 hour: "2-digit",
                 minute: "2-digit",
               })}
+              isUpcoming={new Date(session.session_date).getTime() > currentDate}
               sessionNote={session.session_description.slice(0, 220) + (session.session_description.length > 220 ? "..." : "")}
               sessionName={session.session_name}
               sessionNumber={sessions.length - index}

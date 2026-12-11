@@ -94,6 +94,7 @@ def create_campaign():
             "campaign_name": campaign_name
         }, 201
     except Exception as ex:
+        ic(ex)
         if "db" in locals():
             db.rollback()
         print("CREATE CAMPAIGN ERROR:", repr(ex))

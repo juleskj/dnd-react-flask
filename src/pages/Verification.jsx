@@ -19,7 +19,7 @@ function Verification() {
     } catch (error) {
       console.error("Error verifying account:", error);
     }
-    navigate("/login");
+    navigate("/login?verified=true");
   }
 
   return (
