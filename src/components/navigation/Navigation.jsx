@@ -6,6 +6,7 @@ import DesktopNav from "./DesktopNav";
 import MobileNav from "./MobileNav";
 import useScrollDirection from "../../utils/UseScrollDirection";
 import { useLocation, Link } from "react-router";
+import logo from "../../assets/EK_dnd_log.webp";
 
 export default function Navigation() {
   const [isNavOpen, setIsNavOpen] = useState(false);
@@ -29,11 +30,9 @@ export default function Navigation() {
     >
       <Link className="text-light-100 hover-scale " to="/">
         <img
-          src="https://placehold.co/600x400"
-          alt="placeholder"
-          height="60"
-          width="60"
-          className="tv:h-[50] tv:w-auto"
+          src={logo}
+          alt="logo of club"
+          className="tv:h-[50] tv:w-auto w-35 lg:w-50 "
         />
       </Link>
 
