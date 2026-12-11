@@ -287,6 +287,7 @@ def get_wiki_ownership(slug = ""):
 
 
 
+
 @wiki.get('/api/get-categories/<slug>')
 def get_categories(slug = ""):
     name = slug.replace("-", " ")

@@ -8,6 +8,8 @@ import { useEffect, useState } from "react";
 import userPermissions from "../../utils/userPermissions";
 import JoinButton from "../../components/JoinButton";
 
+import GoBack from "../../components/navigation/GoBackBTN";
+
 function SingleCampaign() {
   const { slug } = useParams();
   const campaignSlug = slug ?? "";
@@ -87,9 +89,7 @@ function SingleCampaign() {
   return (
     <MainLayout headerTitle={fromSlug(campaignSlug)} color="teal">
       <div className="grid gap-10 mb-10">
-        <Link className="underline" to="/campaigns">
-          Go back
-        </Link>
+        <GoBack fallback="/campaigns"></GoBack>
         <div className="flex justify-between gap-2">
           <div className="w-40 sm:w-60">
             <AddButton
