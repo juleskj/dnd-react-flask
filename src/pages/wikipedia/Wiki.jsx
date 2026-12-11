@@ -76,10 +76,11 @@ function Wiki() {
           ))
         ) : (
           <article
-            className="flex flex-row items-center justify-between py-8 px-4 rounded-[10px]
+            className="flex flex-col items-center justify-between py-8 px-4 rounded-[10px]
                     w-full border-2 border-dashed border-main-300 bg-main-100/40 text-main-400"
           >
-            <h3 className="first-letter:capitalize">Create your world</h3>
+            <h3>Your worlds will appear here</h3>
+            <p>Get started by creating your first world.</p>
           </article>
         )}
       </section>

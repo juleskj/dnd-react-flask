@@ -54,10 +54,24 @@ function Character() {
       >
         {characters.length === 0 ? (
           <article
-            className="flex flex-row items-center justify-between py-8 px-4 rounded-[10px]
+            className="flex flex-col items-center justify-between py-8 px-4 rounded-[10px]
             w-full border-2 border-dashed border-main-300 bg-main-100/40 text-main-400"
           >
-            <h3 className="first-letter:capitalize">Create your characters</h3>
+            {campaign_pk ? (
+              <>
+                <h3 className="first-letter:capitalize">
+                  Characters linked to the campaign will appear here
+                </h3>
+                <p>Link your first character and be the first!</p>
+              </>
+            ) : (
+              <>
+                <h3 className="first-letter:capitalize">
+                  Your characters will appear here
+                </h3>
+                <p>Get started by creating your first character.</p>
+              </>
+            )}
           </article>
         ) : (
           characters.map((character) => (
