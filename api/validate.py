@@ -1,6 +1,6 @@
 
 import re
-
+from urllib.parse import urlparse
 
 TEXT_RE = re.compile(r"\A[^<>\x00-\x08\x0B\x0C\x0E-\x1F\x7F]{0,10000}\Z")
 
@@ -28,3 +28,36 @@ def validate_uuid4_without_dashes(uuid4=""):
         return None
 
     return uuid4
+
+
+
+
+
+ALLOWED_HOSTS = {"dndbeyond.com", "www.dndbeyond.com", "ddb.ac"}
+CHARACTER_PATH = re.compile(r"^/characters/(\d+)(?:/([A-Za-z0-9]+))?/?$")
+MAX_URL_LENGTH = 300
+
+def clean_dndb_url(raw):
+    """Return a normalized D&D Beyond character URL, or None if invalid."""
+    if not isinstance(raw, str):
+        return None
+    raw = raw.strip()
+    if not raw or len(raw) > MAX_URL_LENGTH:
+        return None
+    try:
+        parsed = urlparse(raw)
+        port = parsed.port
+    except ValueError:
+        return None
+    if parsed.scheme not in ("http", "https"):
+        return None
+    if parsed.hostname not in ALLOWED_HOSTS:
+        return None
+    if parsed.username or parsed.password or port:
+        return None
+    match = CHARACTER_PATH.match(parsed.path)
+    if not match:
+        return None
+    char_id, share_code = match.groups()
+    path = f"/characters/{char_id}" + (f"/{share_code}" if share_code else "")
+    return f"https://{parsed.hostname}{path}"

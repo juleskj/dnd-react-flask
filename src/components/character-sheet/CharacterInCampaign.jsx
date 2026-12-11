@@ -48,7 +48,7 @@ function CharacterInCampaign({
   }
 
   return (
-    <div className="flex flex-col gap-4  lg:max-w-[50%]">
+    <div className="flex flex-col gap-4  ">
       <AddButton
         css="col-span-2 lg:min-w-full"
         btnText="Add character to campaign"

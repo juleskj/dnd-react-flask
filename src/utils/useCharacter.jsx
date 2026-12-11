@@ -62,6 +62,7 @@ const GROUPS = [
 
 export const createCharacter = () => ({
   name: "",
+  characterLink: "",
   level: 1,
   inspiration: false,
   info: {

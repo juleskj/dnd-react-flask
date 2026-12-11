@@ -18,6 +18,7 @@ import SaveStatusComp from "../../components/SaveStatusComp";
 import CharacterInCampaign from "../../components/character-sheet/CharacterInCampaign";
 import GoBack from "../../components/navigation/GoBackBTN";
 import ErrorPage from "../../components/ErrorPage";
+import CharacterLinkField from "../../components/character-sheet/CharacterLinkField";
 
 import { ABILITIES, useCharacter } from "../../utils/useCharacter";
 import { getProficiencyBonus, formatBonus } from "../../utils/Cals";
@@ -173,16 +174,22 @@ function Character() {
             side="right"
             onDelete={handleOpen}
           ></EditButton>
-          <CharacterInCampaign
-            character={{
-              character_pk: characterPk,
-              character_name: c.name,
-            }}
-            campaigns={campaigns}
-            characterCampaigns={characterCampaigns}
-            onChange={setCharacterCampaigns}
-            onRemove={removeFromCampaign}
-          />
+          <div className=" md:max-w-[50%] lg:max-w-[30%]">
+            <CharacterInCampaign
+              character={{
+                character_pk: characterPk,
+                character_name: c.name,
+              }}
+              campaigns={campaigns}
+              characterCampaigns={characterCampaigns}
+              onChange={setCharacterCampaigns}
+              onRemove={removeFromCampaign}
+            />
+            <CharacterLinkField
+              value={c.characterLink}
+              onChange={(url) => setField("characterLink", url)}
+            />
+          </div>
         </>
       )}
 
@@ -216,6 +223,7 @@ function Character() {
           </div>
         </div>
       )}
+
       <section className=" flex flex-col lg:grid lg:grid-rows-[auto_auto] lg:grid-cols-[1fr_auto] gap-4 lg:p-4 lg:bg-main-100/60 lg:rounded-[10px] lg:*:bg-light-100 *:rounded-[10px]  *:bg-main-100/30 *:p-2   lg:*:border-2 lg:*:border-main-300 lg:*:p-2">
         <div className=" lg:grid lg:grid-cols-2 col-span-3 py-4 lg:py-0">
           {/* character name */}

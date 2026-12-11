@@ -154,7 +154,7 @@ def character_sheet(character_pk):
         db, cursor = dnd.db()
         db.start_transaction()
         cursor.execute(
-            """SELECT c.character_name, s.sheet FROM characters c
+            """SELECT c.character_name, s.sheet, s.character_link FROM characters c
                LEFT JOIN character_sheets s ON s.character_fk = c.character_pk
                WHERE c.character_pk = %s """,
             (character_pk,))
@@ -165,12 +165,23 @@ def character_sheet(character_pk):
         if request.method == "GET":
             sheet = json.loads(row["sheet"] or "{}")
             sheet["name"] = row["character_name"]
+            sheet["characterLink"] = row["character_link"] or "" 
             return {"sheet": sheet}, 200
 
         data = request.get_json(silent=True) or {}
         if not isinstance(data.get("sheet"), dict):
             return {"error": "Invalid data"}, 400
-        sheet = clean(data["sheet"])
+
+
+        raw_sheet = data["sheet"]
+        raw_link = raw_sheet.pop("characterLink", "")
+        character_link = None
+        if raw_link:
+            character_link = v.clean_dndb_url(raw_link)
+            if character_link is None:
+                return {"error": "Invalid D&D Beyond link"}, 400
+
+        sheet = clean(raw_sheet)
         name = sheet.get("name")
         if not isinstance(name, str) or not 0 < len(name) <= 50:
             return {"error": "Name must be 1-50 characters"}, 400
@@ -178,10 +189,14 @@ def character_sheet(character_pk):
         cursor.execute(
             "UPDATE characters SET character_name = %s WHERE character_pk = %s",
             (name, character_pk))
+        
         cursor.execute(
-            """INSERT INTO character_sheets (character_fk, sheet) VALUES (%s, %s)
-               ON DUPLICATE KEY UPDATE sheet = VALUES(sheet)""",
-            (character_pk, json.dumps(sheet)))
+            """INSERT INTO character_sheets (character_fk, sheet, character_link)
+               VALUES (%s, %s, %s)
+               ON DUPLICATE KEY UPDATE
+                   sheet = VALUES(sheet),
+                   character_link = VALUES(character_link)""",
+        (character_pk, json.dumps(sheet), character_link))
         db.commit()
         return {"success": True}, 200
 
