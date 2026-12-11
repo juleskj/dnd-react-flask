@@ -13,6 +13,7 @@ function SessionEntry() {
   const { campaignSlug, sessionSlug } = useParams();
   const [session, setSession] = useState([]);
   const [isOpen, setIsOpen] = useState(false);
+  const [isCreator, setIsCreator] = useState(false);
   const [playerNote, setPlayerNote] = useState([]);
   const [playerNoteInput, setPlayerNoteInput] = useState("");
   const [participants, setParticipants] = useState([]);
@@ -42,6 +43,7 @@ function SessionEntry() {
         setSession(data.session);
         setParticipants(data.participants);
         setPlayerNote(data.player_note);
+        setIsCreator(data.is_user_creator);
       } catch (error) {
         console.error("Error fetching session:", error);
       }
@@ -140,7 +142,7 @@ function SessionEntry() {
         <div className="w-40 sm:w-60">
           <AddButton btnText="Copy link invite" icon="copy" onClick={copyLink} />
         </div>
-        {!isParticipating && <JoinButton onClick={participateInSession} />}
+        {!isParticipating && <JoinButton onClick={participateInSession} text="Join session" />}
       </div>
       <section className="grid gap-6 border-solid border-2 rounded-lg p-6">
         <header className="flex justify-between">
@@ -160,13 +162,15 @@ function SessionEntry() {
             </span>
             <h1 className="text-5xl!">{session.session_name}</h1>
           </div>
-          <EditButton
-            side="right"
-            onEdit={() => {
-              navigate(`/campaigns/${campaignSlug}/sessions/edit-session?campaign_id=${campaign_pk}&session_id=${session_pk}`);
-            }}
-            onDelete={deleteSession}
-          />
+          {isCreator && (
+            <EditButton
+              side="right"
+              onEdit={() => {
+                navigate(`/campaigns/${campaignSlug}/sessions/edit-session?campaign_id=${campaign_pk}&session_id=${session_pk}`);
+              }}
+              onDelete={deleteSession}
+            />
+          )}
         </header>
         <section>
           <p className="max-w-lg">{session.session_description}</p>
@@ -203,12 +207,7 @@ function SessionEntry() {
             </button>
           </form>
         )}
-        <section className="grid md:grid-cols-3 gap-3">
-          <GoToPageCard cardTitle="Sargeras" additionalText="NPC" color="teal" />
-          <GoToPageCard cardTitle="Sargeras" additionalText="NPC" color="teal" />
-          <GoToPageCard cardTitle="Sargeras" additionalText="NPC" color="teal" />
-          <GoToPageCard cardTitle="Sargeras" additionalText="NPC" color="teal" />
-        </section>
+        <section className="grid md:grid-cols-3 gap-3"></section>
         <section>
           <p className="text-lg! font-semibold">Participants:</p>
           {participants.length > 0 && participants.map((participant) => <p key={participant.user_username}>{participant.user_username}</p>)}

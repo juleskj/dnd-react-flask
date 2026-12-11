@@ -180,6 +180,7 @@ REGEX_TITLE = f"^.{{{TITLE_MIN},{TITLE_MAX}}}$"
 def validate_title():
     data = request.get_json()
     title = data.get("title", "").strip()
+    print(title)
     error = f"title min {TITLE_MIN} max {TITLE_MAX} characters"
     if len(title) < TITLE_MIN:
         raise Exception(error, 400)

@@ -1,6 +1,24 @@
 import { Link } from "react-router";
+import { useNavigate } from "react-router";
 
 export default function MobileNav({ isNavOpen, handleClick }) {
+  const navigate = useNavigate();
+  async function handleLogout() {
+    try {
+      const response = await fetch("/api/logout", {
+        method: "POST",
+        credentials: "include",
+      });
+
+      if (!response.ok) {
+        throw new Error("Logout failed");
+      }
+
+      navigate("/login");
+    } catch (error) {
+      console.error("Could not log out:", error);
+    }
+  }
   return (
     <section className="flex lg:hidden  bg-main-300 ">
       {/* burger menu button */}
@@ -48,7 +66,11 @@ export default function MobileNav({ isNavOpen, handleClick }) {
             </Link>
           </li>
           {/* button here */}
-          <li>logout</li>
+          <li>
+            <button class="pointer-cursor" onClick={handleLogout}>
+              logout
+            </button>
+          </li>
         </ul>
       </div>
     </section>
