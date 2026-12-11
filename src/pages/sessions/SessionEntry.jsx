@@ -146,7 +146,7 @@ function SessionEntry() {
       </div>
       <section className="grid gap-6 border-solid border-2 rounded-lg p-6">
         <header className="flex justify-between">
-          <div>
+          <div className="min-w-120">
             <p>
               {new Date(session.session_date).toLocaleString("da-DK", {
                 day: "2-digit",
