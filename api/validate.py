@@ -104,3 +104,24 @@ def delete_character_image(filename):
 
     if os.path.isfile(image_path):
         os.remove(image_path)
+
+
+
+def get_owned_wiki_pk(cursor, wiki_name, user_pk):
+    cursor.execute(
+        "SELECT wiki_pk FROM wikipedia WHERE wiki_name = %s AND user_fk = %s",
+        (wiki_name, user_pk)
+    )
+    row = cursor.fetchone()
+    return row["wiki_pk"] if row else None
+
+
+def get_owned_entry_wiki(cursor, entry_pk, user_pk):
+    cursor.execute("""
+        SELECT w.wiki_pk, w.wiki_name
+        FROM wiki_entries e
+        JOIN wiki_categories c ON e.category_fk = c.category_pk
+        JOIN wikipedia w ON c.wiki_fk = w.wiki_pk
+        WHERE e.entry_pk = %s AND w.user_fk = %s
+    """, (entry_pk, user_pk))
+    return cursor.fetchone()

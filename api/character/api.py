@@ -39,8 +39,13 @@ def get_character_owner(character_pk):
         return {"is_owner": bool(result["owns_character"])}, 200
 
     except Exception as ex:
-        print("CHECK CHARACTER OWNERSHIP ERROR:", repr(ex))
-        return {"error": "System under maintenance"}, 500
+        if (len(ex.args) >= 2
+            and isinstance(ex.args[1], int)
+            and 400 <= ex.args[1] < 500):
+            return {"error": ex.args[0]}, ex.args[1]
+
+                    
+        return {"error": "Something went wrong"}, 500
 
     
     finally:
@@ -54,13 +59,17 @@ def get_character_owner(character_pk):
 
 @character.route('/api/create-character-view', methods=['POST','GET'])
 def create_character_view():
+    user = dnd.validate_user()
+    
+    if not user:
+        return {"error": "You must be logged in"}, 401
+
+    user_pk = user["user_pk"]
     
     if request.method == "POST":
-        user = session.get("user")
+        
         try:
             
-            user_pk = user["user_pk"]
-
             data= request.get_json(silent=True) or {}
             
             character_name = v.validate_text(data.get("character_name", ""))
@@ -84,7 +93,11 @@ def create_character_view():
         
         except Exception as ex:
             ic(ex)
-            return {"error": "Could not create character sheet"}, 500
+            if len(ex.args) == 2 and isinstance(ex.args[1], int):
+                        message, status = ex.args
+                        return {"error": message}, status
+                                
+            return {"error": "Something went wrong"}, 500
         
         finally:
             if "db" in locals():
@@ -93,11 +106,9 @@ def create_character_view():
                 cursor.close()
 
     if request.method == "GET":
-            user = session.get("user")
+            
             try:
                                     
-                user_pk = user["user_pk"]
-
                 db,cursor = dnd.db()
                 q= """SELECT c.character_pk, c.character_name,
                 JSON_VALUE(s.sheet, '$.level') AS level,
@@ -110,8 +121,6 @@ def create_character_view():
 
                 characters = cursor.fetchall()
 
-                
-
                 return {
                     "success": True,
                     "message": "characters fetched successfully",
@@ -121,7 +130,14 @@ def create_character_view():
             
             except Exception as ex:
                 ic(ex)
-                return {"error": "Could not process GET request"}, 500
+                            
+                if (len(ex.args) >= 2
+                    and isinstance(ex.args[1], int)
+                    and 400 <= ex.args[1] < 500):
+                    return {"error": ex.args[0]}, ex.args[1]
+        
+                            
+                return {"error": "Something went wrong"}, 500
             
             finally:
                 if "db" in locals():
@@ -143,6 +159,13 @@ def clean(value):
 
 @character.route('/api/character-sheet/<character_pk>', methods=['GET', 'POST'])
 def character_sheet(character_pk):
+
+    user = dnd.validate_user()
+        
+    if not user:
+        return {"error": "You must be logged in"}, 401
+
+    user_pk = user["user_pk"]
 
     if not v.validate_uuid4_without_dashes(character_pk):
         return {"error": "Invalid character id"}, 400
@@ -259,17 +282,27 @@ def character_sheet(character_pk):
 
 @character.route('/api/delete-character-sheet/<character_pk>', methods=['DELETE'])
 def delete_char_sheet(character_pk):
-    user = session.get("user")
+    user = dnd.validate_user()
+    
+    if not user:
+        return {"error": "Unauthorized"}, 401
+    user_pk = user["user_pk"]   
+
+   
     if not v.validate_uuid4_without_dashes(character_pk):
         return {"error": "Invalid character id"}, 400
-
-    if not user_pk:
-        return {"error": "Unauthorized"}, 401
-    try:
-        user_pk = user["user_pk"]   
+    
+    try:   
 
         db, cursor = dnd.db()
         db.start_transaction()
+        
+        q="SELECT `character_pk` FROM `characters` WHERE `user_fk` =%s `character_pk`=%s"
+        cursor.execute(q,(user_pk,character_pk))
+        row = cursor.fetchone()
+        if not row:
+            return {"error": "Unauthorized, you dont own this character"}, 401
+
         q="DELETE FROM `characters` WHERE `character_pk`=%s AND `user_fk`=%s"
         cursor.execute(q,(character_pk,user_pk))
 
@@ -292,11 +325,10 @@ def delete_char_sheet(character_pk):
 def get_character_in_campaign(character_pk):
     try:
         user = dnd.validate_user()
-
-        user_pk = user["user_pk"]
-
-        if not user_pk:
-            return {"error": "You must be logged in"}, 401
+            
+        if not user:
+            return {"error": "Unauthorized"}, 401
+        user_pk = user["user_pk"]   
 
        
         character_pk = v.validate_uuid4_without_dashes(character_pk)
@@ -346,7 +378,7 @@ def get_character_in_campaign(character_pk):
     except Exception as ex:
         if db: db.rollback()
 
-        print("GET CHARACTER CAMPAIGNS ERROR:", repr(ex))
+       
         return {"error": "System under maintenance"}, 500
 
     finally:
@@ -360,16 +392,15 @@ def get_character_in_campaign(character_pk):
 
 @character.route("/api/charcter-in-campaign", methods=["POST"])
 def add_character_to_campaign():
-    db = None
-    cursor = None
+    
+    user = dnd.validate_user()
+
+    if not user:
+        return {"error": "You must be logged in"}, 401
+
+    user_pk = user["user_pk"]
 
     try:
-        user = dnd.validate_user()
-
-        if not user:
-            return {"error": "You must be logged in"}, 401
-
-        user_pk = user["user_pk"]
 
         data = request.get_json(silent=True) or {}
 
@@ -429,16 +460,16 @@ def add_character_to_campaign():
         }, 201
 
     except Exception as ex:
-        if db:
+        if "db" in locals():
             db.rollback()
 
-        print("ADD CHARACTER TO CAMPAIGN ERROR:", repr(ex))
+        
         return {"error": "Could not add character to campaign"}, 500
 
     finally:
-        if cursor:
-            cursor.close()
-        if db:
+        if "cursor" in locals():
+                    cursor.close()
+        if "db" in locals():
             db.close()
 
 
@@ -447,11 +478,11 @@ def add_character_to_campaign():
 def delete_character_to_campaign():
     try:
         user = dnd.validate_user()
-        user_pk = user["user_pk"]
 
         if not user:
             return {"error": "You must be logged in"}, 401
 
+        user_pk = user["user_pk"]
        
         data = request.get_json()
 

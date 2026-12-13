@@ -70,9 +70,18 @@ function WikiCreateEntry() {
   }
 
   async function handleSave() {
-    const title = entry.entry_title.trim();
+    const title = (entry.entry_title ?? "").trim();
     const category = entry.category;
-    if (!title) return;
+
+    if (!title) {
+      setToast({
+        state: "error",
+        toastHeader: "Missing title",
+        toastMessage: "Please give your entry a title before saving.",
+      });
+      handleShow();
+      return;
+    }
 
     try {
       const blocksToSend = await Promise.all(
@@ -93,8 +102,8 @@ function WikiCreateEntry() {
         },
         body: JSON.stringify({
           entry_title: title,
-          category_name: category.name,
-          category_is_new: category.isNew,
+          category_name: category?.name ?? "",
+          category_is_new: category?.isNew ?? false,
           blocks: JSON.stringify(blocksToSend),
           details: JSON.stringify(entry.details ?? []),
           context: JSON.stringify(entry.context ?? []),
@@ -103,16 +112,15 @@ function WikiCreateEntry() {
       });
 
       const data = await response.json();
-      console.log(data);
 
       if (!response.ok) {
-        throw new Error(data.error || "Failed to create wiki");
+        throw new Error(data.error || "Failed to save entry");
       }
 
       if (data.success) {
         localStorage.removeItem(entryKey);
 
-        return (window.location.href = `/wiki/${worldSlug}/${data.entry_title}`);
+        return (window.location.href = `/wiki/${worldSlug}/${encodeURIComponent(data.entry_title)}`);
       }
     } catch (err) {
       setToast({
@@ -186,7 +194,6 @@ function WikiCreateEntry() {
           iDhtmlFor="entry-title"
           inputName="entry_title"
           labelText=" Entry title"
-          required={true}
           color="dark"
           value={entry.entry_title}
           onChange={(e) => updateField("entry_title", e.target.value)}
