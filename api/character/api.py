@@ -175,11 +175,11 @@ def character_sheet(character_pk):
         db.start_transaction()
 
         cursor.execute(
-            """SELECT c.character_name, s.sheet, s.character_link
+            """SELECT c.character_name, c.user_fk, s.sheet, s.character_link
                FROM characters c
                LEFT JOIN character_sheets s
                    ON s.character_fk = c.character_pk
-               WHERE c.character_pk = %s""",
+               WHERE c.character_pk = %s """,
             (character_pk,)
         )
 
@@ -188,6 +188,9 @@ def character_sheet(character_pk):
         if not row:
             return {"error": "Character not found"}, 404
 
+        is_owner = str(row["user_fk"]) == str(user_pk)
+
+
         # Keep track of the currently saved image.
         old_sheet = json.loads(row["sheet"] or "{}")
         old_image = old_sheet.get("imageUrl")
@@ -195,7 +198,11 @@ def character_sheet(character_pk):
         if request.method == "GET":
             old_sheet["name"] = row["character_name"]
             old_sheet["characterLink"] = row["character_link"] or ""
-            return {"sheet": old_sheet}, 200
+            return {"sheet": old_sheet, "is_owner": is_owner}, 200
+
+        if not is_owner:
+            db.rollback()
+            return {"error": "You can only edit your own characters"}, 403
 
         data = request.get_json(silent=True) or {}
 
@@ -233,7 +240,7 @@ def character_sheet(character_pk):
         
         q="""UPDATE characters
                SET character_name = %s
-               WHERE character_pk = %s
+               WHERE character_pk = %s 
         """
         cursor.execute(q,(name, character_pk))
 
@@ -260,7 +267,7 @@ def character_sheet(character_pk):
 
         return {
             "success": True,
-            "image_filename": sheet.get("imageUrl")
+            "image_filename": new_image
         }, 200
 
     except ValueError as ex:

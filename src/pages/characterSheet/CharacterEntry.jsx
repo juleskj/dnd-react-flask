@@ -31,11 +31,6 @@ function Character() {
   const [otherCharacterCampaigns, setOtherCharacterCampaigns] = useState([]);
   const [campaigns, setCampaigns] = useState([]);
 
-  // checks the owner ship of the character
-  const { data: ownershipData, loading: ownershipLoading } = useFetch(
-    `/api/character-owner/${encodeURIComponent(characterPk)}`,
-  );
-
   const {
     character: c,
     setField,
@@ -56,9 +51,9 @@ function Character() {
     error,
     imageFile,
     setImageFile,
+    isOwner,
   } = useCharacter(characterPk);
 
-  const isOwner = ownershipData?.is_owner === true;
   const isDead = c.deathSaves.failures.every(Boolean);
   const isStable = !isDead && c.deathSaves.successes.every(Boolean);
 

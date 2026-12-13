@@ -155,6 +155,7 @@ export function useCharacter(characterPk) {
   const [imageFile, setImageFile] = useState(null);
   const [imageUploading, setImageUploading] = useState(false);
   const [imageError, setImageError] = useState("");
+  const [isOwner, setIsOwner] = useState(false);
 
   const lastSaved = useRef("");
   const characterRef = useRef(character);
@@ -183,7 +184,7 @@ export function useCharacter(characterPk) {
       setImageFile(null);
       setImageError("");
       setImageUploading(false);
-
+      setIsOwner(false);
       try {
         const res = await fetch(url, {
           signal: controller.signal,
@@ -201,6 +202,7 @@ export function useCharacter(characterPk) {
 
         lastSaved.current = JSON.stringify(merged);
         setCharacter(merged);
+        setIsOwner(Boolean(data.is_owner));
         setLoadedPk(characterPk);
       } catch (err) {
         if (err.name === "AbortError") return;
@@ -219,7 +221,12 @@ export function useCharacter(characterPk) {
 
   // AUTOSAVE CHARACTER AFTER 2 SECONDS
   useEffect(() => {
-    if (loadedPk !== characterPk || !characterPk || imageUploading) {
+    if (
+      !isOwner ||
+      loadedPk !== characterPk ||
+      !characterPk ||
+      imageUploading
+    ) {
       return;
     }
 
@@ -254,7 +261,7 @@ export function useCharacter(characterPk) {
     }, 2000);
 
     return () => clearTimeout(timer);
-  }, [character, loadedPk, characterPk, url, imageUploading]);
+  }, [character, loadedPk, characterPk, url, imageUploading, isOwner]);
 
   // CLEAR "SAVED" STATUS AFTER 3 SECONDS
   useEffect(() => {
@@ -267,7 +274,13 @@ export function useCharacter(characterPk) {
 
   // UPLOAD CHARACTER PORTRAIT
   useEffect(() => {
-    if (!imageFile || loadedPk !== characterPk || !characterPk || !url) {
+    if (
+      !isOwner ||
+      !imageFile ||
+      loadedPk !== characterPk ||
+      !characterPk ||
+      !url
+    ) {
       return;
     }
 
@@ -363,7 +376,7 @@ export function useCharacter(characterPk) {
     uploadImage();
 
     return () => controller.abort();
-  }, [imageFile, loadedPk, characterPk, url]);
+  }, [imageFile, loadedPk, characterPk, url, isOwner]);
 
   // BASIC FIELD HELPERS
   const setField = (field, value) =>
@@ -499,5 +512,6 @@ export function useCharacter(characterPk) {
     setImageFile,
     imageUploading,
     imageError,
+    isOwner,
   };
 }
