@@ -11,7 +11,7 @@ function CantripsComp({
 }) {
   return (
     <section className="h-full bg-light-100 flex w-full max-w-2xl flex-col  overflow-hidden rounded-[10px] border-2 border-main-300">
-      <div className="h-full flex flex-col gap-2 overflow-x-auto p-4 bg-light-100 ">
+      <div className="h-full flex flex-col gap-2 overflow-x-auto md:pt-9 lg:pt-9 p-4 bg-light-100 ">
         {cantrips.map((cantrip) => (
           <article
             key={cantrip.id}
@@ -23,6 +23,7 @@ function CantripsComp({
               aria-label="cantrip name"
               placeholder="Cantrip name"
               value={cantrip.name}
+              maxLength={50}
               onChange={(e) =>
                 onChangeCantrip(cantrip.id, "name", e.target.value)
               }

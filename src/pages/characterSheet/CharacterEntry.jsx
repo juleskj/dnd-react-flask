@@ -15,23 +15,21 @@ import Stabilized from "../../components/character-sheet/Stabilized";
 import EditButton from "../../components/EditButton";
 import Button from "../../components/Button";
 import SaveStatusComp from "../../components/SaveStatusComp";
-import CharacterInCampaign from "../../components/character-sheet/CharacterInCampaign";
+import RelationshipPicker from "../../components/character-sheet/RelationshipPicker";
 import GoBack from "../../components/navigation/GoBackBTN";
 import ErrorPage from "../../components/ErrorPage";
+import CharacterLinkField from "../../components/character-sheet/CharacterLinkField";
 
 import { ABILITIES, useCharacter } from "../../utils/useCharacter";
 import { getProficiencyBonus, formatBonus } from "../../utils/Cals";
 import useFetch from "../../utils/useFetch";
+import UploadImg from "../../components/UploadImg";
 
 function Character() {
   const { characterPk } = useParams();
   const [characterCampaigns, setCharacterCampaigns] = useState([]);
+  const [otherCharacterCampaigns, setOtherCharacterCampaigns] = useState([]);
   const [campaigns, setCampaigns] = useState([]);
-
-  // checks the owner ship of the character
-  const { data: ownershipData, loading: ownershipLoading } = useFetch(
-    `/api/character-owner/${encodeURIComponent(characterPk)}`,
-  );
 
   const {
     character: c,
@@ -51,9 +49,11 @@ function Character() {
     saveStatus,
     loading,
     error,
+    imageFile,
+    setImageFile,
+    isOwner,
   } = useCharacter(characterPk);
 
-  const isOwner = ownershipData?.is_owner === true;
   const isDead = c.deathSaves.failures.every(Boolean);
   const isStable = !isDead && c.deathSaves.successes.every(Boolean);
 
@@ -82,6 +82,9 @@ function Character() {
     if (characterInCampaignData) {
       setCharacterCampaigns(
         characterInCampaignData.character_in_campaign || [],
+      );
+      setOtherCharacterCampaigns(
+        characterInCampaignData.other_character_campaigns || [],
       );
     }
   }, [characterInCampaignData]);
@@ -173,16 +176,27 @@ function Character() {
             side="right"
             onDelete={handleOpen}
           ></EditButton>
-          <CharacterInCampaign
-            character={{
-              character_pk: characterPk,
-              character_name: c.name,
-            }}
-            campaigns={campaigns}
-            characterCampaigns={characterCampaigns}
-            onChange={setCharacterCampaigns}
-            onRemove={removeFromCampaign}
-          />
+          <div className="grid grid-cols-2 items-start  gap-10 ">
+            <CharacterLinkField
+              value={c.characterLink}
+              onChange={(url) => setField("characterLink", url)}
+            />
+            <RelationshipPicker
+              items={campaigns}
+              selectedItems={characterCampaigns}
+              unavailableItems={otherCharacterCampaigns}
+              onChange={setCharacterCampaigns}
+              onRemove={removeFromCampaign}
+              itemId="campaign_pk"
+              itemName="campaign_name"
+              buttonText="Add character to campaign"
+              getBody={(campaign) => ({
+                campaign_fk: campaign.campaign_pk,
+                character_fk: characterPk,
+              })}
+              title="add to campaign"
+            />
+          </div>
         </>
       )}
 
@@ -216,30 +230,45 @@ function Character() {
           </div>
         </div>
       )}
-      <section className=" flex flex-col lg:grid lg:grid-rows-[auto_auto] lg:grid-cols-[1fr_auto] gap-4 lg:p-4 lg:bg-main-100/60 lg:rounded-[10px] lg:*:bg-light-100 *:rounded-[10px]  *:bg-main-100/30 *:p-2   lg:*:border-2 lg:*:border-main-300 lg:*:p-2">
+
+      <section className=" flex flex-col lg:grid lg:grid-rows-[auto_auto] lg:grid-cols-[1fr_auto] gap-2 lg:p-4 lg:bg-main-100/60 lg:rounded-[10px] lg:*:bg-light-100 *:rounded-[10px]  *:bg-main-100/30 *:p-2   lg:*:border-2 lg:*:border-main-300 lg:*:p-2">
         <div className=" lg:grid lg:grid-cols-2 col-span-3 py-4 lg:py-0">
           {/* character name */}
-          <label
-            htmlFor="character-name"
-            className="group flex w-full flex-col-reverse"
-          >
-            <span className="mt-1 text-2xl uppercase tracking-[0.25em] text-main-300 transition-colors group-focus-within:text-main-400">
-              Character name
-            </span>
-            <input
-              disabled={!isOwner}
-              id="character-name"
-              name="character_name"
-              type="text"
-              maxLength={50}
-              value={c.name}
-              onChange={(e) => setField("name", e.target.value)}
-              placeholder="Give your character a name"
-              className="w-full border-b-3 border-main-300 bg-transparent px-2 pb-1 text-4xl
+          <div className="group grid gap-2 w-full grid-cols-[30%_70%]">
+            <div className="min-w-0 flex flex-col">
+              <UploadImg
+                imgId={characterPk}
+                imageFile={imageFile}
+                existingUrl={
+                  c.imageUrl ? `/api/character-images/${c.imageUrl}` : ""
+                }
+                setImageFile={setImageFile}
+                disabled={!isOwner}
+                square={true}
+              />
+            </div>
+            <label
+              htmlFor="character-name"
+              className="group flex w-full flex-col-reverse"
+            >
+              <span className="mt-1 text-2xl uppercase tracking-[0.25em] text-main-300 transition-colors group-focus-within:text-main-400">
+                Character name
+              </span>
+              <input
+                disabled={!isOwner}
+                id="character-name"
+                name="character_name"
+                type="text"
+                maxLength={50}
+                value={c.name}
+                onChange={(e) => setField("name", e.target.value)}
+                placeholder="Give your character a name"
+                className="w-full border-b-3 border-main-300 bg-transparent px-2 pb-1 text-4xl
             placeholder:text-main-300/40
             transition-colors focus:border-main-400 focus:outline-none"
-            />
-          </label>
+              />
+            </label>
+          </div>
 
           <CharacterInfo
             disabled={!isOwner}
@@ -402,7 +431,7 @@ function Character() {
         </article>
       </section>
       <section className="flex flex-col lg:grid lg:grid-rows-auto lg:grid-cols-2 gap-4 lg:p-4 lg:bg-main-100/60 lg:rounded-[10px] lg:*:bg-light-100 *:rounded-[10px]  *:bg-main-100/30 *:p-2   lg:*:border-2 lg:*:border-main-300 lg:*:p-2 ">
-        <article className="grid gap-2 md:grid-cols-2 md:col-span-2 lg:grid-cols-2 lg:col-span-2">
+        <article className="grid gap-2 md:grid-cols-[1fr_2fr] md:col-span-2 lg:grid-cols-[1fr_2fr] lg:col-span-2">
           <CantripsComp
             disabled={!isOwner}
             cantrips={c.cantrips}
@@ -417,6 +446,9 @@ function Character() {
             onChangeSpell={changeSpell}
             onRemoveSpell={removeSpell}
             onAddSpell={addSpell}
+            scores={c.scores}
+            proficiencyBonus={proficiencyBonus}
+            ABILITIES={ABILITIES}
           ></SpellsComp>
         </article>
       </section>

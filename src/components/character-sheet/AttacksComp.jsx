@@ -27,7 +27,7 @@ function AttacksComp({
   return (
     <section className="h-fit bg-light-100 flex w-full max-w-2xl flex-col overflow-hidden rounded-[10px] border-2 border-main-300">
       <div className="flex flex-col gap-2 overflow-x-auto p-4">
-        <div className={`${cols} min-w-[34rem]`}>
+        <div className={`${cols} min-w-136`}>
           <span className={head}>Name</span>
           <span className={head}>Ability</span>
           <span className={`${head} text-center`}>Prof</span>
@@ -42,12 +42,13 @@ function AttacksComp({
             (attack.proficient ? proficiencyBonus : 0);
 
           return (
-            <div key={attack.id} className={`${cols} min-w-[34rem]`}>
+            <div key={attack.id} className={`${cols} min-w-136`}>
               <input
                 disabled={disabled}
                 type="text"
                 aria-label="Attack name"
                 value={attack.name}
+                maxLength={50}
                 onChange={(e) =>
                   onAttackChange(attack.id, "name", e.target.value)
                 }
@@ -75,6 +76,7 @@ function AttacksComp({
                 type="checkbox"
                 aria-label="Proficient"
                 checked={attack.proficient}
+                maxLength={50}
                 onChange={() =>
                   onAttackChange(attack.id, "proficient", !attack.proficient)
                 }
@@ -91,6 +93,7 @@ function AttacksComp({
                 type="text"
                 aria-label="Damage and type"
                 placeholder="1d8+3 slashing"
+                maxLength={50}
                 value={attack.damage}
                 onChange={(e) =>
                   onAttackChange(attack.id, "damage", e.target.value)
@@ -130,6 +133,7 @@ function AttacksComp({
         disabled={disabled}
         aria-label="Attacks and spellcasting notes"
         rows={6}
+        maxLength={10000}
         value={notes}
         onChange={(e) => onNotesChange(e.target.value)}
         className={`${linedPaper} px-4`}

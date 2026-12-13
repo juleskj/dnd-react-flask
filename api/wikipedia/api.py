@@ -10,87 +10,117 @@ import validate as v
 wiki = Blueprint('wiki', __name__)
 
 
+
+# Get block image
+###################################################### 
+###################################################### 
 @wiki.get('/api/block-images/<filename>')
 def block_image(filename):
     return send_from_directory(os.path.abspath(wh.BLOCK_IMAGE_FOLDER), filename)
 
 
+
+# Get the character image from the path
+###################################################### 
+###################################################### 
+@wiki.get('/api/character-images/<filename>')
+def character_image(filename):
+    return send_from_directory(os.path.abspath(v.CHARACTER_IMAGE_FOLDER), filename)
+
+
+
+# Create a new wiki
+###################################################### 
+###################################################### 
 @wiki.route('/api/create-wiki', methods=['POST','GET'])
 def create_wiki():
+    user = session.get("user")
+    if not user:
+        return {"error": "You must be logged in"}, 401
+    user_pk = user["user_pk"]
 
     if request.method == "GET":
-        user = session.get("user")
         
-        if user:
-            try:
-                user_pk = user["user_pk"]
-                db,cursor = dnd.db()
-                q="SELECT * FROM `wikipedia` WHERE user_fk = %s"
-                cursor.execute(q,(user_pk,))
+        try:
+            db,cursor = dnd.db()
+            q="SELECT * FROM `wikipedia` WHERE user_fk = %s"
+            cursor.execute(q,(user_pk,))
 
-                wiki_worlds = cursor.fetchall()
-                
-                return list(wiki_worlds), 200
-            except Exception as ex:
-                ic(ex)
-                return jsonify({"error": str(ex)}), 500
-    
-            finally:
-                if "cursor" in locals(): cursor.close()
-                if "db" in locals(): db.close()
+            wiki_worlds = cursor.fetchall()
+            
+            return list(wiki_worlds), 200
+        except Exception as ex:
+            ic(ex)
+            if len(ex.args) == 2 and isinstance(ex.args[1], int):
+                            message, status = ex.args
+                            return {"error": message}, status
+            
+            return {"error": "Something went wrong"}, 500
+
+        finally:
+            if "cursor" in locals(): cursor.close()
+            if "db" in locals(): db.close()
 
     if request.method == "POST":
-        user = session.get("user")
-
-        if user:
-            try:
-                user_pk = user["user_pk"]
-                data = request.get_json(silent=True) or {}
-                wiki_pk = uuid.uuid4().hex
-
-                wiki_title = v.validate_text(data.get("wiki_title"))
-                
-
-                db, cursor = dnd.db()
-                q="INSERT INTO `wikipedia`(`wiki_pk`, `user_fk`, `wiki_name`) VALUES (%s,%s,%s)"
-                cursor.execute(q,(wiki_pk,user_pk,wiki_title))
-
-                db.commit()
-
-                return {
-                
-                    "wiki_pk": wiki_pk,
-                    "wiki_title": wiki_title
-                }, 201
             
-            except Exception as ex:
-                ic(ex)
-                if ex.args[0] == 1062:
-                    return {
-                        "success": False,
-                        "error": "DUPLICATE_WIKI",
-                        "message": "You have already created a wiki."
-                    }, 409
+        try:
+            
+            data = request.get_json(silent=True) or {}
+            
+            wiki_title = (data.get("wiki_title") or "").strip()
+            
+            if not wiki_title:
+                return {"error": "Title is required"}, 400
 
+            wiki_title = v.validate_text(wiki_title)
+            wiki_pk = uuid.uuid4().hex
+
+            db, cursor = dnd.db()
+            q="INSERT INTO `wikipedia`(`wiki_pk`, `user_fk`, `wiki_name`) VALUES (%s,%s,%s)"
+            cursor.execute(q,(wiki_pk,user_pk,wiki_title))
+
+            db.commit()
+
+            return {
+            
+                "wiki_pk": wiki_pk,
+                "wiki_title": wiki_title
+            }, 201
+        
+        except Exception as ex:
+            ic(ex)
+            if ex.args[0] == 1062:
                 return {
                     "success": False,
-                    "error": "SERVER_ERROR",
-                    "message": "Something went wrong."
-                }, 500
+                    "error": "DUPLICATE_WIKI",
+                    "message": "You have already created a wiki."
+                }, 409
 
-            finally:
-                if "cursor" in locals(): cursor.close()
-                if "db" in locals(): db.close()
+            return {
+                "success": False,
+                "error": "SERVER_ERROR",
+                "message": "Something went wrong."
+            }, 500
 
-        return {"error": "no user found"}, 500
+        finally:
+            if "cursor" in locals(): cursor.close()
+            if "db" in locals(): db.close()
 
 
-
+# create a new entry and get entry data
+###################################################### 
+###################################################### 
 @wiki.route('/api/create-entries/<slug>', methods=["GET"])
 @wiki.route('/api/create-entries', methods=["POST"])
 def create_entries(slug = ""):
     name = slug.replace("-", " ")
+
     
+    user = dnd.validate_user()
+    
+    if not user:
+        return {"error": "You must be logged in"}, 401
+    user_pk = user["user_pk"]
 
     if request.method == "GET":
         
@@ -132,7 +162,12 @@ def create_entries(slug = ""):
         except Exception as ex:
             ic(ex)
             traceback.print_exc()
-            return {"error": str(ex)}, 500
+            
+            if len(ex.args) == 2 and isinstance(ex.args[1], int):
+                message, status = ex.args
+                return {"error": message}, status
+        
+            return {"error": "Something went wrong"}, 500
 
         finally:
             if "cursor" in locals(): cursor.close()
@@ -141,8 +176,17 @@ def create_entries(slug = ""):
     if request.method == "POST":
         try:
             data = request.get_json(silent=True) or {}
-            entry_title = v.validate_text(data.get("entry_title"))
-            category_name = v.validate_text(data.get("category_name", ""))
+            entry_title = (data.get("entry_title") or "").strip()
+            category_name = (data.get("category_name") or "").strip()
+
+            if not entry_title:
+                return {"error": "Title is required"}, 400
+
+            if not category_name:
+                return {"error": "Category is required"}, 400
+
+            entry_title = v.validate_text(entry_title)
+            category_name = v.validate_text(category_name)
             category_is_new = data.get("category_is_new", False)
 
             if isinstance(category_is_new, str):
@@ -162,13 +206,10 @@ def create_entries(slug = ""):
             
             entry_pk = uuid.uuid4().hex
 
-            if not entry_title:
-                raise Exception( "entry_title is required", 400)
-
-            if not category_name:
-                raise Exception( "category_name is required", 400)
-            
             db,cursor = dnd.db()
+
+            if not v.get_owned_wiki_pk(cursor,wiki_name, user_pk):
+                return {"error":"unauthoried, you do not own this wiki"},403
 
             q = """
                 SELECT EXISTS (
@@ -197,20 +238,26 @@ def create_entries(slug = ""):
             entryQ="INSERT INTO `wiki_entries`(`entry_pk`, `category_fk`, `entry_name`) VALUES (%s,%s,%s)"
             cursor.execute(entryQ,(entry_pk, category_pk, entry_title))
 
+            ALLOWED_BLOCK_TYPES = {"text", "image"}
+
             for order, block in enumerate(blocks):
                 block_content = block["content"]
                 block_pk = block["block_pk"]
+                block_type= block["type"]
+                
+                if block_type not in ALLOWED_BLOCK_TYPES:
+                    return {"error": "Invalid block type"}, 400
 
-                if block["type"] == "text":
+                if block_type == "text":
                     block_content = v.validate_text(block_content)
 
-                if block["type"] == "image":
+                if block_type == "image":
                     block_content = wh.save_block_image(block_content)
 
                 blockQ = """INSERT INTO wiki_blocks
                             (block_pk, entry_fk, block_type, block_content, block_order)
                             VALUES (%s,%s,%s,%s,%s)"""
-                cursor.execute(blockQ, (block_pk, entry_pk, block["type"],
+                cursor.execute(blockQ, (block_pk, entry_pk, block_type,
                                         block_content, order))
 
             for detail in details:
@@ -239,14 +286,24 @@ def create_entries(slug = ""):
         except Exception as ex:
             ic(ex)
             
+            
             if "db" in locals(): db.rollback()
-            return {"error": str(ex)}, 500
+            
+            if len(ex.args) == 2 and isinstance(ex.args[1], int):
+                message, status = ex.args
+                return {"error": message}, status
+
+            return {"error": "Something went wrong"}, 500
         finally:
             
             if "cursor" in locals(): cursor.close()
             if "db" in locals(): db.close()
 
-    
+
+
+# Get the wiki owner
+###################################################### 
+###################################################### 
 @wiki.route('/api/wiki-owner/<slug>', methods=['GET'])
 def get_wiki_ownership(slug = ""):
     name = slug.replace("-", " ")
@@ -275,10 +332,13 @@ def get_wiki_ownership(slug = ""):
         return {"is_owner": bool(result["owns_wiki"])}, 200
 
     except Exception as ex:
-        print("CHECK WIKI OWNERSHIP ERROR:", repr(ex))
-        return {"error": "System under maintenance"}, 500
+        if len(ex.args) == 2 and isinstance(ex.args[1], int):
+            message, status = ex.args
+            return {"error": message}, status
+        
+        return {"error": "Something went wrong"}, 500
 
-    
+
     finally:
         if "db" in locals():
             db.close()
@@ -287,10 +347,17 @@ def get_wiki_ownership(slug = ""):
 
 
 
-
+# Get categories and their entries
+###################################################### 
+###################################################### 
 @wiki.get('/api/get-categories/<slug>')
 def get_categories(slug = ""):
     name = slug.replace("-", " ")
+    user = dnd.validate_user()
+        
+    if not user:
+        return {"error": "You must be logged in"}, 401
+                   
     
     try:
         if not name:
@@ -323,22 +390,34 @@ def get_categories(slug = ""):
             
     except Exception as ex:
         ic(ex)
-        return {"error": str(ex)}, 500
+        if len(ex.args) == 2 and isinstance(ex.args[1], int):
+            message, status = ex.args
+            return {"error": message}, status
+        
+        return {"error": "Something went wrong"}, 500
 
     finally:
         if "cursor" in locals(): cursor.close()
         if "db" in locals(): db.close()
 
 
-
+# Edit wiki entry
+###################################################### 
+###################################################### 
 @wiki.patch('/api/edit-entry/<entry_pk>')
 def edit_entry(entry_pk):
+    user = dnd.validate_user()
+        
+    if not user:
+        return {"error": "You must be logged in"}, 401
+
 
     data = request.get_json(silent=True) or {}
 
     name = (data.get("entry_name") or "").strip()
     category_name = v.validate_text(data.get("category_name", "")).strip()
     category_is_new = data.get("category_is_new", False)
+    user_pk = user["user_pk"]
 
     if isinstance(category_is_new, str):
         category_is_new = category_is_new.lower() == "true"
@@ -361,21 +440,14 @@ def edit_entry(entry_pk):
         db.start_transaction()
 
         # Find entry and its wiki
-        cursor.execute("""
-            SELECT w.wiki_name
-            FROM wiki_entries e
-            JOIN wiki_categories c ON e.category_fk = c.category_pk
-            JOIN wikipedia w ON c.wiki_fk = w.wiki_pk
-            WHERE e.entry_pk = %s
-        """, (entry_pk,))
-
-        entry_row = cursor.fetchone()
-
-        if not entry_row:
+        wiki = v.get_owned_entry_wiki(cursor, entry_pk, user_pk)
+        
+        if not wiki:
             db.rollback()
-            return {"error": "this entry does not exist"}, 404
+            return {"error": "this entry is not your"}, 403
 
-        wiki_name = entry_row["wiki_name"]
+        wiki_name = wiki["wiki_name"]
+             
 
         # Get existing category or create a new one
         category_pk = wh.create_of_get_category(
@@ -431,16 +503,25 @@ def edit_entry(entry_pk):
 
         # save blocks
         saved_blocks = []
+        ALLOWED_BLOCK_TYPES = {"text", "image"}
 
         for order, block in enumerate(blocks):
-
+            block_type = block["type"]
             block_content = block.get("content", "")
 
-            if block["type"] == "text":
+            if block_type not in ALLOWED_BLOCK_TYPES:
+                return {"error": "Invalid block type"}, 400
+
+            if block_type == "text":
                 block_content = v.validate_text(block_content)
 
-            if block["type"] == "image" and block_content.startswith("data:"):
-                block_content = wh.save_block_image(block_content)
+            if block_type == "image":
+                if block_content.startswith("data:"):
+                    block_content = wh.save_block_image(block_content)
+                
+                elif block_content not in old_images:
+                    return {"error": "Invalid image reference"}, 400
+                    
 
             block_pk = uuid.uuid4().hex
 
@@ -450,12 +531,12 @@ def edit_entry(entry_pk):
                 (block_pk, entry_fk, block_type, block_content, block_order)
                 VALUES (%s, %s, %s, %s, %s)
                 """,
-                (block_pk, entry_pk, block["type"], block_content, order)
+                (block_pk, entry_pk, block_type, block_content, order)
             )
 
             saved_blocks.append({
                 "block_pk": block_pk,
-                "type": block["type"],
+                "type": block_type,
                 "content": block_content,
                 "order": order
             })
@@ -529,18 +610,31 @@ def edit_entry(entry_pk):
 
         if "db" in locals(): db.rollback()
 
-        return {"error": "Could not save entry"}, 500
+        if len(ex.args) == 2 and isinstance(ex.args[1], int):
+                    message, status = ex.args
+                    return {"error": message}, status
+    
+        return {"error": "Something went wrong"}, 500
 
     finally:
         if "cursor" in locals():cursor.close()
         if "db" in locals(): db.close()
 
 
+# Delete entry
+###################################################### 
+###################################################### 
 @wiki.delete('/api/delete-entry/<slug>')
 def delete_entry(slug):
+    user = dnd.validate_user()
+        
+    if not user:
+            return {"error": "You must be logged in"}, 401
+                   
+    
     try:
         if not v.validate_uuid4_without_dashes(slug):
-                return {"error": "Invalid character id"}, 400
+            return {"error": "Invalid character id"}, 400
         
         entry_pk = slug
         
@@ -567,7 +661,11 @@ def delete_entry(slug):
     except Exception as ex:
         ic(ex)
         if "db" in locals(): db.rollback()
-        return {"error": "Could not save entry"}, 500
+        if len(ex.args) == 2 and isinstance(ex.args[1], int):
+            message, status = ex.args
+            return {"error": message}, status
+        
+        return {"error": "Something went wrong"}, 500
     finally:
         if "db" in locals(): db.close()
         if "cursor" in locals(): cursor.close()
@@ -575,13 +673,19 @@ def delete_entry(slug):
 
 
 
-
+# Edit wiki wolrd 
+###################################################### 
+###################################################### 
 @wiki.route("/api/edit-wiki-world/<slug>", methods=["Patch"])
 def edit_wiki_world(slug):
-    user = session.get("user")
-    try:
-        user_pk = user["user_pk"]
+    
+    user = dnd.validate_user()
+        
+    if not user:
+        return {"error": "You must be logged in"}, 401
 
+    
+    try:
         data = request.get_json(silent=True) or {}
 
         edited_categories = data.get("editedCategories")
@@ -659,25 +763,32 @@ def edit_wiki_world(slug):
         ic(ex)
         if "db" in locals(): db.rollback()
         
-        return {"error": "Could not save entry"}, 500
+        if len(ex.args) == 2 and isinstance(ex.args[1], int):
+                    message, status = ex.args
+                    return {"error": message}, status
+                
+        return {"error": "Something went wrong"}, 500
     finally:
         if "db" in locals(): db.close()
         if "cursor" in locals(): cursor.close()
 
 
 
-# 
-
+# Delete wiki world
+###################################################### 
+###################################################### 
 @wiki.route('/api/delete-wiki-world/<worldSlug>', methods=["DELETE"])
 def delete_wiki_world(worldSlug):
-    user = session.get("user")
+    user = dnd.validate_user()
+        
     worldSlug = v.validate_text(worldSlug).replace("-", " ")
 
     if not user:
-        raise Exception ("user not found", 401)
+        return {"error": "user not found"},401
+        
 
     if not worldSlug:
-        raise Exception ("no would found", 404)
+        return {"error": "no world found"}, 404
 
     
     try:
@@ -692,7 +803,8 @@ def delete_wiki_world(worldSlug):
         world_pk = cursor.fetchone()
 
         if not world_pk:
-            raise Exception ("no world found",404 )
+            return {"error": "no world found"}, 404
+           
 
         q="DELETE FROM `wikipedia` WHERE `wiki_pk`= %s  AND`user_fk` = %s"
         cursor.execute(q,(world_pk["wiki_pk"], user_pk))
@@ -705,7 +817,11 @@ def delete_wiki_world(worldSlug):
             ic(ex)
             if "db" in locals(): db.rollback()
             
-            return {"error": "something went wrong", "message": "internal error"}, 500
+            if len(ex.args) == 2 and isinstance(ex.args[1], int):
+                        message, status = ex.args
+                        return {"error": message}, status
+                    
+            return {"error": "Something went wrong"}, 500
     finally:
         if "db" in locals(): db.close()
         if "cursor" in locals(): cursor.close()
