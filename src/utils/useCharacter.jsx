@@ -46,7 +46,9 @@ export const newSpell = (level = 1) => ({
   name: "",
   level,
   prepared: false,
-  notes: "",
+  ability: "strength",
+  proficient: true,
+  damage: "",
 });
 
 const GROUPS = [

@@ -436,7 +436,7 @@ function Character() {
         </article>
       </section>
       <section className="flex flex-col lg:grid lg:grid-rows-auto lg:grid-cols-2 gap-4 lg:p-4 lg:bg-main-100/60 lg:rounded-[10px] lg:*:bg-light-100 *:rounded-[10px]  *:bg-main-100/30 *:p-2   lg:*:border-2 lg:*:border-main-300 lg:*:p-2 ">
-        <article className="grid gap-2 md:grid-cols-2 md:col-span-2 lg:grid-cols-2 lg:col-span-2">
+        <article className="grid gap-2 md:grid-cols-[1fr_2fr] md:col-span-2 lg:grid-cols-[1fr_2fr] lg:col-span-2">
           <CantripsComp
             disabled={!isOwner}
             cantrips={c.cantrips}
@@ -451,6 +451,9 @@ function Character() {
             onChangeSpell={changeSpell}
             onRemoveSpell={removeSpell}
             onAddSpell={addSpell}
+            scores={c.scores}
+            proficiencyBonus={proficiencyBonus}
+            ABILITIES={ABILITIES}
           ></SpellsComp>
         </article>
       </section>
