@@ -3,6 +3,8 @@ import Breadcrumb from "../../components/navigation/BreadCrumb";
 import { Link, useSearchParams, useParams, useNavigate } from "react-router";
 import InputField from "../../components/InputField";
 import { useState, useEffect } from "react";
+import ContextLinkWrapper from "../../components/wiki/ContextLinkWrapper";
+import useScrollDirection from "../../utils/UseScrollDirection";
 
 function NewSession() {
   const ENTRY_DATA = {
@@ -23,6 +25,7 @@ function NewSession() {
   const navigate = useNavigate();
   const campaign_pk = searchParams.get("campaign_id");
   const session_pk = searchParams.get("session_id");
+  const scrollDirection = useScrollDirection();
 
   useEffect(() => {
     if (!session_pk) {
@@ -65,7 +68,7 @@ function NewSession() {
     }
 
     loadSession();
-  }, [session_pk]);
+  }, [session_pk, ENTRY_DATA, entryKey]);
 
   function updateField(field, value) {
     setEntry((prev) => ({ ...prev, [field]: value }));
@@ -153,6 +156,9 @@ function NewSession() {
             ></textarea>
           </div>
         </div>
+        <section className={`sticky [transition:transform_0.3s_ease-in,0.3s_linear]  ${scrollDirection === "down" ? "top-5" : "top-25"}`}>
+          {/* <ContextLinkWrapper worldSlug={worldSlug} contextLinks={entry.context} categoriesEntries={categories} onChange={(context) => updateField("context", context)} /> */}
+        </section>
         <div className="flex gap-4 mt-5 justify-end">
           <Link
             to={`/campaigns/${slug}/sessions?campaign_id=${campaign_pk}`}

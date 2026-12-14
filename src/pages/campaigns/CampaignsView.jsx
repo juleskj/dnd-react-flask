@@ -9,16 +9,6 @@ function Campaigns() {
   const [campaigns, setCampaigns] = useState([]);
   const { isDM, loading } = userPermissions();
 
-  // function addCampaign(title) {
-  //   const newCampaign = {
-  //     campaign_pk: crypto.randomUUID(),
-  //     campaign_name: title,
-  //     slug: title.toLowerCase().replace(/\s+/g, "-"),
-  //   };
-  //   // later save to local storage
-  //   setCampaigns((prev) => [...prev, newCampaign]);
-  // }
-
   useEffect(() => {
     async function getCampaigns() {
       try {
@@ -58,7 +48,7 @@ function Campaigns() {
           errorMessage="could not create campaign"
         />
       )}
-      <section className="grid md:grid-cols-2 gap-y-4 gap-x-8 my-8">
+      <section className="grid md:grid-cols-2 2xl:grid-cols-3 gap-y-4 gap-x-8 my-8">
         {campaigns.length > 0 ? (
           campaigns.map((campaign) => (
             <CampaignCard
