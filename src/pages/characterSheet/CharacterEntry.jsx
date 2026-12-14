@@ -169,36 +169,38 @@ function Character() {
         saveStatus={saveStatus}
         saveText="Character has been saved"
       ></SaveStatusComp>
+
       {isOwner && (
-        <>
-          <EditButton
-            editOption={false}
-            side="right"
-            onDelete={handleOpen}
-          ></EditButton>
-          <div className="grid grid-cols-2 items-start  gap-10 ">
-            <CharacterLinkField
-              value={c.characterLink}
-              onChange={(url) => setField("characterLink", url)}
-            />
-            <RelationshipPicker
-              items={campaigns}
-              selectedItems={characterCampaigns}
-              unavailableItems={otherCharacterCampaigns}
-              onChange={setCharacterCampaigns}
-              onRemove={removeFromCampaign}
-              itemId="campaign_pk"
-              itemName="campaign_name"
-              buttonText="Add character to campaign"
-              getBody={(campaign) => ({
-                campaign_fk: campaign.campaign_pk,
-                character_fk: characterPk,
-              })}
-              title="add to campaign"
-            />
-          </div>
-        </>
+        <EditButton
+          editOption={false}
+          side="right"
+          onDelete={handleOpen}
+        ></EditButton>
       )}
+      <div className="grid grid-cols-2 items-start  gap-10 ">
+        <CharacterLinkField
+          value={c.characterLink}
+          onChange={(url) => setField("characterLink", url)}
+          disabled={!isOwner}
+        />
+        {isOwner && (
+          <RelationshipPicker
+            items={campaigns}
+            selectedItems={characterCampaigns}
+            unavailableItems={otherCharacterCampaigns}
+            onChange={setCharacterCampaigns}
+            onRemove={removeFromCampaign}
+            itemId="campaign_pk"
+            itemName="campaign_name"
+            buttonText="Add character to campaign"
+            getBody={(campaign) => ({
+              campaign_fk: campaign.campaign_pk,
+              character_fk: characterPk,
+            })}
+            title="add to campaign"
+          />
+        )}
+      </div>
 
       {isOpen && (
         <div
