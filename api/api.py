@@ -6,8 +6,6 @@ from flask import Flask, session
 from dotenv import load_dotenv
 from icecream import ic
 
-import dnd
-
 load_dotenv()
 
 from users.api import users
@@ -17,13 +15,9 @@ from wikipedia.api import wiki
 from character.api import character
 from home.api import home
 
-
-
-BASE_DIR = Path(__file__).resolve().parent.parent
+BASE_DIR = Path(__file__).resolve().parent
 
 app = Flask(__name__, template_folder=str(BASE_DIR / "templates"))
-if __name__ == '__main__':
-    app.run(debug=True)
 
 app.secret_key = os.getenv("SECRET_KEY")
 
@@ -44,7 +38,6 @@ def logout():
     except Exception as ex:
         ic(ex)
         return {"error": "Could not log out"}, 500
-
 
 
 if __name__ == "__main__":

@@ -6,20 +6,21 @@ import { useState, useEffect } from "react";
 import ContextLinkWrapper from "../../components/wiki/ContextLinkWrapper";
 import useScrollDirection from "../../utils/UseScrollDirection";
 
-function NewSession() {
-  const ENTRY_DATA = {
-    session_date: "",
-    session_name: "",
-    session_description: "",
-    session_dm_notes: "",
-  };
+const ENTRY_DATA = {
+  session_date: "",
+  session_name: "",
+  session_description: "",
+  session_dm_notes: "",
+};
 
+const entryKey = `entry-data-session`;
+
+function NewSession() {
   const [entry, setEntry] = useState(ENTRY_DATA);
   const [loading, setLoading] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
 
   const { slug } = useParams();
-  const entryKey = `entry-data-session`;
   const MAX_TEXT = 10000;
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -68,7 +69,7 @@ function NewSession() {
     }
 
     loadSession();
-  }, [session_pk, ENTRY_DATA, entryKey]);
+  }, [session_pk]);
 
   function updateField(field, value) {
     setEntry((prev) => ({ ...prev, [field]: value }));
