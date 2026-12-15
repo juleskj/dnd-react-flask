@@ -40,11 +40,15 @@ export default function LoginForm({ children, formTitle, buttonText, formMethod 
         body: JSON.stringify(formValues),
       });
 
+      // if (!response.ok) {
+      //   throw new Error(errorMessage);
+      // }
       if (!response.ok) {
-        throw new Error(errorMessage);
-      }
+        const errorData = await response.text();
+        console.error("API error:", response.status, errorData);
 
-      redirectTo && navigate(redirectTo);
+        throw new Error(errorData || errorMessage);
+      }
 
       setToast({
         state: "success",
@@ -53,16 +57,20 @@ export default function LoginForm({ children, formTitle, buttonText, formMethod 
       });
 
       form.reset();
+      handleShow();
+
+      if (redirectTo) navigate(redirectTo);
     } catch (error) {
       console.error(errorMessage, error);
+
       setToast({
         state: "error",
         toastHeader: "Something went wrong",
         toastMessage: errorMessage,
       });
-    }
 
-    handleShow();
+      handleShow();
+    }
   }
 
   return (

@@ -5,6 +5,7 @@ import dnd
 from werkzeug.security import generate_password_hash
 from werkzeug.security import check_password_hash
 import time
+import traceback
 
 users = Blueprint("users", __name__)
 
@@ -45,6 +46,9 @@ def create_user():
         return {"message": "User signed up successfully"}, 201
 
     except Exception as ex:
+        print("CREATE USER ERROR:", repr(ex), flush=True)
+        traceback.print_exc()
+
         if "db" in locals():
             db.rollback()
         # Duplicate email
@@ -122,7 +126,7 @@ def admin_login():
         db, cursor = dnd.db()
         cursor.execute(q, (user_email,))
         user = cursor.fetchone()
-        if not user["role_fk"] is not 2:
+        if user["role_fk"] != 2:
             if not user:
                 raise Exception("user not found", 400)
             raise Exception("user don't have admin permissions", 400)

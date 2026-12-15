@@ -2,14 +2,16 @@ from flask import request, make_response, session
 import re
 import mysql.connector
 from functools import wraps
-import os,json
+import os, json
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 import smtplib
 from icecream import ic
+from pathlib import Path
 from dotenv import load_dotenv
 
-load_dotenv()
+env_path = Path(__file__).resolve().parent / ".env"
+load_dotenv(env_path)
 
 
 def db():
@@ -58,6 +60,7 @@ def validate_user():
 ##############################
 USER_ROLES = json.loads(os.getenv("USER_ROLES", "[]"))
 
+
 def validate_dm(user=None):
     try:
         if not user:
@@ -72,10 +75,7 @@ def validate_dm(user=None):
 
         user_roles = cursor.fetchall()
 
-        return any(
-            int(role["role_fk"]) in USER_ROLES
-            for role in user_roles
-        )
+        return any(int(role["role_fk"]) in USER_ROLES for role in user_roles)
     except Exception as ex:
         ic(ex)
         return False
@@ -107,7 +107,7 @@ def validate_campaign_member(cursor, campaign_pk, user_pk):
 
 ##############################
 
-REGEX_EMAIL = '^(([^<>()[\]\\.,;:\s@"]+(\.[^<>()[\]\\.,;:\s@"]+)*)|(".+"))@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\])|(([a-zA-Z\-0-9]+\.)+[a-zA-Z]{2,}))$'
+REGEX_EMAIL = r'^(([^<>()[\]\\.,;:\s@"]+(\.[^<>()[\]\\.,;:\s@"]+)*)|(".+"))@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\])|(([a-zA-Z\-0-9]+\.)+[a-zA-Z]{2,}))$'
 
 
 def validate_user_email():
@@ -174,7 +174,7 @@ def send_email(to_email, subject, template):
         password = os.getenv("EMAIL_PASSWORD")
 
         message = MIMEMultipart()
-        message["From"] = "D&D Planner"
+        message["From"] = f"D&D Planner <{sender_email}>"
         message["To"] = to_email
         message["Subject"] = subject
 
@@ -190,7 +190,7 @@ def send_email(to_email, subject, template):
         return "email sent"
 
     except Exception as ex:
-        ic(type(ex).__name__, str(ex))
+        print("EMAIL ERROR:", type(ex).__name__, str(ex), flush=True)
         raise
     finally:
         pass
