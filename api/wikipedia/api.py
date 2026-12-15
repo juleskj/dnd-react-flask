@@ -825,4 +825,213 @@ def delete_wiki_world(worldSlug):
     finally:
         if "db" in locals(): db.close()
         if "cursor" in locals(): cursor.close()
+
+
+
+
+@wiki.route("/api/wiki-in-campaign/<campaign_pk>", methods=["GET"])
+def get_wiki_in_campaign(campaign_pk):
     
+    try:
+        user = dnd.validate_user()
+
+        if not user:
+            return {"error": "User not found"}, 401
+
+        campaign_pk = v.validate_uuid4_without_dashes(campaign_pk)
+
+        if not campaign_pk:
+            return {"error": "Invalid campaign ID"}, 400
+
+        db, cursor = dnd.db()
+
+        cursor.execute(
+            """
+            SELECT w.wiki_pk, w.wiki_name, w.user_fk
+            FROM wiki_in_campaign wc
+            JOIN wikipedia w ON w.wiki_pk = wc.wiki_fk
+            WHERE wc.campaign_fk = %s
+            """,
+            (campaign_pk,)
+        )
+
+        wikis = cursor.fetchall()
+
+        return {
+            "success": True,
+            "wikis": wikis
+        }, 200
+
+    except Exception as ex:
+        ic(ex)
+        return {"error": "Something went wrong"}, 500
+
+    finally:
+        if "db" in locals(): db.close()
+        if "cursor" in locals(): cursor.close()
+
+
+@wiki.route("/api/wiki-in-campaign", methods=["POST"])
+def add_wiki_to_campaign():
+    
+
+    try:
+        user = dnd.validate_user()
+
+        if not user:
+            return {"error": "Not logged in"}, 401
+
+        user_pk = user["user_pk"]
+
+        if not dnd.validate_dm(user):
+            return {"error": "You don't have permission"}, 403
+
+        data = request.get_json(silent=True) or {}
+
+        campaign_pk = v.validate_uuid4_without_dashes(
+            data.get("campaign_fk", "")
+        )
+        wiki_pk = v.validate_uuid4_without_dashes(
+            data.get("wiki_fk", "")
+        )
+
+        if not campaign_pk or not wiki_pk:
+            return {"error": "Invalid campaign or wiki ID"}, 400
+
+        db, cursor = dnd.db()
+
+        # Check campaign membership
+        cursor.execute(
+            """
+            SELECT campaign_fk
+            FROM users_in_campaign
+            WHERE campaign_fk = %s AND user_fk = %s
+            """,
+            (campaign_pk, user_pk)
+        )
+
+        if not cursor.fetchone():
+            return {"error": "You are not a member of this campaign"}, 403
+
+        # Check wiki ownership
+        cursor.execute(
+            """
+            SELECT wiki_pk
+            FROM wikipedia
+            WHERE wiki_pk = %s AND user_fk = %s
+            """,
+            (wiki_pk, user_pk)
+        )
+
+        if not cursor.fetchone():
+            return {"error": "Wiki not found or not yours"}, 403
+
+        # Check existing relationship
+        cursor.execute(
+            """
+            SELECT wiki_fk
+            FROM wiki_in_campaign
+            WHERE campaign_fk = %s AND wiki_fk = %s
+            """,
+            (campaign_pk, wiki_pk)
+        )
+
+        if cursor.fetchone():
+            return {"error": "Wiki is already in this campaign"}, 409
+
+        cursor.execute(
+            """
+            INSERT INTO wiki_in_campaign (campaign_fk, wiki_fk)
+            VALUES (%s, %s)
+            """,
+            (campaign_pk, wiki_pk)
+        )
+
+        db.commit()
+
+        return {"success": True}, 201
+
+    except Exception as ex:
+        ic(ex)
+
+        if "db" in locals():
+            db.rollback()
+
+        return {"error": "Could not add wiki to campaign"}, 500
+
+    finally:
+        if "db" in locals(): db.close()
+        if "cursor" in locals(): cursor.close()
+
+
+
+@wiki.route("/api/wiki-in-campaign", methods=["DELETE"])
+def remove_wiki_from_campaign():
+   
+
+    try:
+        user = dnd.validate_user()
+
+        if not user:
+            return {"error": "Not logged in"}, 401
+
+        user_pk = user["user_pk"]
+
+        if not dnd.validate_dm(user):
+            return {"error": "You don't have permission"}, 403
+
+        data = request.get_json(silent=True) or {}
+
+        campaign_pk = v.validate_uuid4_without_dashes(
+            data.get("campaign_fk", "")
+        )
+        wiki_pk = v.validate_uuid4_without_dashes(
+            data.get("wiki_fk", "")
+        )
+
+        ic(campaign_pk , wiki_pk)
+
+        if not campaign_pk or not wiki_pk:
+            return {"error": "Invalid campaign or wiki ID"}, 400
+
+        db, cursor = dnd.db()
+
+        # Check campaign membership
+        cursor.execute(
+            """
+            SELECT campaign_fk
+            FROM users_in_campaign
+            WHERE campaign_fk = %s AND user_fk = %s
+            """,
+            (campaign_pk, user_pk)
+        )
+
+        if not cursor.fetchone():
+            return {"error": "You are not a member of this campaign"}, 403
+
+        cursor.execute(
+            """
+            DELETE FROM wiki_in_campaign
+            WHERE campaign_fk = %s AND wiki_fk = %s
+            """,
+            (campaign_pk, wiki_pk)
+        )
+
+        if cursor.rowcount == 0:
+            return {"error": "Wiki relationship not found"}, 404
+
+        db.commit()
+
+        return {"success": True}, 200
+
+    except Exception as ex:
+        ic(ex)
+
+        if "db" in locals():
+            db.rollback()
+
+        return {"error": "Could not remove wiki from campaign"}, 500
+
+    finally:
+        if "db" in locals(): db.close()
+        if "cursor" in locals(): cursor.close()

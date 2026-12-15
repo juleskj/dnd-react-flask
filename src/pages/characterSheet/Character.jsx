@@ -136,6 +136,7 @@ function Character() {
         !hasMyCharacterInCampaign && (
           <div className="md:max-w-[50%] lg:max-w-[30%]">
             <RelationshipPicker
+              onlyOnePick={false}
               items={myCharacters}
               selectedItems={campaignCharacters}
               onChange={(newCharacters) => {

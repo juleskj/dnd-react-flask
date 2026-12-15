@@ -2,7 +2,7 @@ from flask import request, make_response, session
 import re
 import mysql.connector
 from functools import wraps
-import os
+import os,json
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 import smtplib
@@ -56,7 +56,7 @@ def validate_user():
 
 
 ##############################
-
+USER_ROLES = json.loads(os.getenv("USER_ROLES", "[]"))
 
 def validate_dm(user=None):
     try:
@@ -69,9 +69,13 @@ def validate_dm(user=None):
         database, cursor = db()
         q = " SELECT role_fk FROM user_roles WHERE user_fk = %s"
         cursor.execute(q, (user["user_pk"],))
+
         user_roles = cursor.fetchall()
 
-        return any(int(role["role_fk"]) in [2, 3] for role in user_roles)
+        return any(
+            int(role["role_fk"]) in USER_ROLES
+            for role in user_roles
+        )
     except Exception as ex:
         ic(ex)
         return False
