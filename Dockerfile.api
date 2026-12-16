@@ -2,10 +2,9 @@ FROM python:3.13-slim-trixie
 WORKDIR /app
 
 COPY api/requirements.txt ./
-RUN pip install -r ./requirements.txt
-COPY api/ api/.env ./
-COPY ./templates /app/templates
-ENV FLASK_ENV=production
+RUN pip install --no-cache-dir -r ./requirements.txt
+COPY api/ ./
+COPY templates/ ./templates/
 
 EXPOSE 5000
 CMD ["gunicorn", "-b", ":5000", "api:app"]

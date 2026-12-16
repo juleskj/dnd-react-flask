@@ -4,17 +4,20 @@ services:
       context: .
       dockerfile: Dockerfile.api
     image: api-1
+    restart: unless-stopped
+    env_file:
+      - ./api/.env
     environment:
       DB_HOST: mariadb
     depends_on:
       - mariadb
-    env_file:
-      - ./api/.env
+
   client:
     build:
       context: .
       dockerfile: Dockerfile.client
     image: client-1
+    restart: unless-stopped
     ports:
       - "3000:80"
     depends_on:
@@ -22,13 +25,15 @@ services:
   mariadb:
     image: mariadb:10.6.20
     container_name: dnd_mariadb
+    restart: unless-stopped
     environment:
       MYSQL_ROOT_PASSWORD: MyPasswordForYou
       MYSQL_DATABASE: dnd
     volumes:
       - mariadb_data:/var/lib/mysql
+      - ./dnd-db.sql:/docker-entrypoint-initdb.d/dnd-db.sql:ro
     ports:
-      - 3306:3306
+      - "127.0.0.1:3306:3306"
 
   phpmyadmin:
     image: phpmyadmin/phpmyadmin
@@ -37,18 +42,8 @@ services:
       - mariadb
     environment:
       PMA_HOST: mariadb
-      MYSQL_ROOT_PASSWORD: MyPasswordForYou
     ports:
-      - 8080:80
+      - "127.0.0.1:8080:80"
 
-  # nginx:
-  #   image: nginx:latest
-  #   ports:
-  #     - 8000:80
-  #   volumes:
-  #     - ./deployment/nginx.default.conf:/etc/nginx/conf.d/default.conf:ro
-  #   depends_on:
-  #     - client
-  #     - api
 volumes:
   mariadb_data:
