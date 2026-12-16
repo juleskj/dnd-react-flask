@@ -6,7 +6,7 @@ services:
     image: api-1
     restart: unless-stopped
     env_file:
-      - ./api/.env
+      - ./api/.env-${FLASK_ENV}
     environment:
       DB_HOST: mariadb
     depends_on:
@@ -17,6 +17,8 @@ services:
       context: .
       dockerfile: Dockerfile.client
     image: client-1
+    env_file:
+      - ./api/.env-${FLASK_ENV}
     restart: unless-stopped
     ports:
       - "3000:80"
