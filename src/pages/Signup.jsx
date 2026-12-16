@@ -1,4 +1,4 @@
-import LoginLayout from "../components/LoginLayout";
+import LoginLayout from "../layouts/LoginLayout";
 import LoginForm from "../components/LoginForm";
 import InputField from "../components/InputField";
 import { Link } from "react-router";
@@ -6,17 +6,25 @@ import { Link } from "react-router";
 function Signup() {
   return (
     <LoginLayout variant="dark">
-      <LoginForm buttonText="Signup" formTitle="Signup">
+      <LoginForm
+        buttonText="Signup"
+        formTitle="Signup"
+        api="create-user"
+        formMethod="POST"
+        successHeader="Account created!"
+        successMessage="You'll receive an email with a verification link."
+        errorMessage="You failed to sign up"
+      >
         <InputField iDhtmlFor="email" inputName="email" labelText="Email" required={true} />
         <InputField
           iDhtmlFor="username"
-          type="username"
-          inputName="text"
+          type="text"
+          inputName="username"
           labelText="Username"
-          inputRequirements="min 6 characters and max 20"
+          inputRequirements="min 4 characters and max 20"
           required={true}
           maxlength={20}
-          minlength={6}
+          minlength={4}
         />
         <InputField
           iDhtmlFor="password"

@@ -15,13 +15,14 @@ function StatBox({ id, label, children }) {
   );
 }
 
-function DeathSaveRow({ label, values, onToggle }) {
+function DeathSaveRow({ label, values, onToggle, disabled }) {
   return (
     <div className="flex items-center justify-between gap-3 ">
       <span className="text-xs uppercase tracking-widest">{label}</span>
       <div className="flex gap-2 ">
         {values.map((checked, i) => (
           <input
+            disabled={disabled}
             key={i}
             type="checkbox"
             aria-label={`${label} ${i + 1}`}
@@ -41,6 +42,7 @@ function CombatStats({
   deathSaves,
   onDeathSaveToggle,
   dexterityScore,
+  disabled,
 }) {
   const initiative = getModifier(dexterityScore);
 
@@ -54,6 +56,7 @@ function CombatStats({
       <div className="grid grid-cols-3 gap-4">
         <StatBox id="ac" label="Armor class">
           <input
+            disabled={disabled}
             id="ac"
             name="ac"
             type="text"
@@ -75,6 +78,7 @@ function CombatStats({
 
         <StatBox id="speed" label="Speed">
           <input
+            disabled={disabled}
             id="speed"
             name="speed"
             type="text"
@@ -91,6 +95,7 @@ function CombatStats({
       <div className={box}>
         <span className={boxLabel}>Current hit points</span>
         <input
+          disabled={disabled}
           id="hpCurrent"
           name="hpCurrent"
           type="text"
@@ -107,6 +112,7 @@ function CombatStats({
         >
           Hit point maximum
           <input
+            disabled={disabled}
             id="hpMax"
             name="hpMax"
             type="text"
@@ -122,6 +128,7 @@ function CombatStats({
       {/* Temp HP */}
       <StatBox id="hpTemp" label="Temporary hit points">
         <input
+          disabled={disabled}
           id="hpTemp"
           name="hpTemp"
           type="text"
@@ -137,6 +144,7 @@ function CombatStats({
       <div className="flex flex-cols flex-wrap lg:flex-nowrap gap-4 ">
         <StatBox id="hitDice" label="Hit dice">
           <input
+            disabled={disabled}
             id="hitDice"
             name="hitDice"
             type="text"
@@ -151,11 +159,13 @@ function CombatStats({
         <div className={`${box} justify-center w-full`}>
           <div className="flex flex-col gap-3 p-3 bg-light-100">
             <DeathSaveRow
+              disabled={disabled}
               label="Successes"
               values={deathSaves.successes}
               onToggle={(i) => onDeathSaveToggle("successes", i)}
             />
             <DeathSaveRow
+              disabled={disabled}
               label="Failures"
               values={deathSaves.failures}
               onToggle={(i) => onDeathSaveToggle("failures", i)}

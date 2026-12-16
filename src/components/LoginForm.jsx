@@ -1,14 +1,16 @@
 import { useState } from "react";
 import Toast from "./Toast";
 import Button from "./Button";
+import { useNavigate } from "react-router";
 
-export default function LoginForm({ children, formTitle, buttonText, formMethod = "POST", successHeader, successMessage, api }) {
+export default function LoginForm({ children, formTitle, buttonText, formMethod = "POST", successHeader, successMessage, errorMessage, api, redirectTo }) {
   const [showToast, setShowToast] = useState(false);
   const [toast, setToast] = useState({
     state: "success",
     toastHeader: successHeader,
     toastMessage: successMessage,
   });
+  const navigate = useNavigate();
 
   const handleShow = () => {
     setShowToast(true);
@@ -29,43 +31,53 @@ export default function LoginForm({ children, formTitle, buttonText, formMethod 
     });
 
     try {
-      // const response = await fetch(`/api/${api}`, {
-      // method: formMethod,
-      // headers: {
-      //   "Content-Type": "application/json",
-      // },
-      // body: JSON.stringify(formValues),
-      // });
+      const response = await fetch(`/api/${api}`, {
+        method: formMethod,
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(formValues),
+      });
 
       // if (!response.ok) {
-      //   throw new Error("Failed to send email");
+      //   throw new Error(errorMessage);
       // }
+      if (!response.ok) {
+        const errorData = await response.text();
+        console.error("API error:", response.status, errorData);
 
-      // const data = await response.json();
+        throw new Error(errorData || errorMessage);
+      }
 
       setToast({
         state: "success",
-        toastHeader: "Welcome",
-        toastMessage: "You have successfully logged in!",
+        toastHeader: successHeader,
+        toastMessage: successMessage,
       });
 
       form.reset();
+      handleShow();
+
+      if (redirectTo) navigate(redirectTo);
     } catch (error) {
+      console.error(errorMessage, error);
+
       setToast({
         state: "error",
         toastHeader: "Something went wrong",
-        toastMessage: "Failed to login. Please try again.",
+        toastMessage: errorMessage,
       });
-    }
 
-    handleShow();
+      handleShow();
+    }
   }
 
   return (
     <section>
       <Toast state={toast.state} toastMessage={toast.toastMessage && toast.toastMessage} toastHeader={toast.toastHeader} showToast={showToast}></Toast>
       <h1 className="text-6xl text-left font-heading text-light-100!">{formTitle}</h1>
-      <form action="" className="grid gap-y-4 text-left" onSubmit={handleSubmit} method={formMethod}>
+      <form onSubmit={handleSubmit} className="grid gap-y-4 text-left" method={formMethod}>
         {children}
         <Button buttonText={buttonText} buttonType />
       </form>

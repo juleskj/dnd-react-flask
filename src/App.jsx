@@ -35,14 +35,18 @@ function App() {
       <Route path="/" element={<Home />} />
       <Route path="/calendar" element={<Calendar />} />
       <Route path="/character" element={<Character />} />
-      <Route path="/character/:slug" element={<CharacterEntry />} />
+      <Route
+        path="/campaigns/:campaign_pk/characters"
+        element={<Character />}
+      />
+      <Route path="/character/:characterPk" element={<CharacterEntry />} />
 
       {/* sing up and login pages */}
       <Route path="/login" element={<Login />} />
       <Route path="/signup" element={<Signup />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
-      <Route path="/new-password" element={<NewPassword />} />
-      <Route path="/verify-account" element={<Verification />} />
+      <Route path="/new-password/:slug" element={<NewPassword />} />
+      <Route path="/verify-account/:slug" element={<Verification />} />
 
       {/* campaign pages */}
       <Route path="/campaigns" element={<Campaigns />} />
@@ -53,10 +57,15 @@ function App() {
         element={<NewSession />}
       />
       <Route
+        path="/campaigns/:slug/sessions/edit-session"
+        element={<NewSession />}
+      />
+      <Route
         path="/campaigns/:campaignSlug/sessions/:sessionSlug"
         element={<SessionEntry />}
       />
       <Route path="/calendar" element={<Calendar />} />
+      <Route path="/calendar/:slug" element={<SessionEntry />} />
       <Route path="/character" element={<Character />} />
 
       {/* admin login */}

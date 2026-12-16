@@ -1,14 +1,6 @@
 import { Link } from "react-router";
 
-function AddButton({
-  btnText,
-  icon = "add",
-  color = "teal",
-  css,
-  link = false,
-  to,
-  ...props
-}) {
+function AddButton({ btnText, icon = "add", color = "teal", css, link = false, to, ...props }) {
   const colors = {
     purple: "border-accent-300",
     teal: "border-main-300",
@@ -29,12 +21,7 @@ function AddButton({
         className={`${css} bg-light-100 hover-scale  border-2 ${colors[color]} flex items-center justify-between py-2 px-4   rounded-[10px] w-full md:max-w-full lg:max-w-85`}
       >
         {btnText}
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          viewBox="0 0 640 640"
-          className="w-5 h-5 color-dark-100"
-          aria-hidden="true"
-        >
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" className="w-5 h-5 color-dark-100" aria-hidden="true">
           <path fill="currentColor" d={icons[icon]} />
         </svg>
       </Link>
@@ -43,16 +30,11 @@ function AddButton({
 
   return (
     <button
-      className={`${css} bg-light-100 hover-scale  border-2 ${colors[color]} flex items-center justify-between py-2 px-4   rounded-[10px] w-full md:max-w-full lg:max-w-85`}
+      className={`${css} bg-light-100 hover-scale text-sm! sm:text-base!  border-2 ${colors[color]} flex items-center justify-between py-2 px-4   rounded-[10px] w-full md:max-w-full lg:max-w-85`}
       {...props}
     >
       {btnText}
-      <svg
-        xmlns="http://www.w3.org/2000/svg"
-        viewBox="0 0 640 640"
-        className="w-5 h-5 color-dark-100"
-        aria-hidden="true"
-      >
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" className="w-5 h-5 color-dark-100" aria-hidden="true">
         <path fill="currentColor" d={icons[icon]} />
       </svg>
     </button>

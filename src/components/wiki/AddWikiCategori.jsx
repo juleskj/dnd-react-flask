@@ -1,92 +1,103 @@
 import { useState } from "react";
-import { CATEGORIES } from "../WikiDummyData";
+
 import AddButton from "../AddButton";
 import InputField from "../InputField";
 import Button from "../Button";
 
-function AddWikiCategori({ categori, onChange, editing = true }) {
+function AddWikiCategori({ categories, category, onChange, editing = true }) {
   // UI-only state
   const [open, setOpen] = useState(false);
-  const [newTitle, setNewTitle] = useState("");
+  const [newName, setNewName] = useState("");
 
-  function chooseCategori(category) {
-    onChange({ id: category.id, title: category.title, isNew: false });
+  function chooseCategory(category) {
+    onChange({ name: category.name, isNew: false });
     setOpen(false);
   }
 
   function createCategori() {
-    const title = newTitle.trim();
-    if (!title) return;
+    const name = newName.trim();
+    if (!name) return;
 
     // if it already exists, pick the existing one instead of making a duplicate
-    const existing = CATEGORIES.find(
-      (c) => c.title.toLowerCase() === title.toLowerCase(),
+    const existing = categories.find(
+      (category) => category.name.toLowerCase() === name.toLowerCase(),
     );
     if (existing) {
-      chooseCategori(existing);
+      chooseCategory(existing);
     } else {
-      onChange({ id: null, title, isNew: true });
+      onChange({ id: null, name, isNew: true });
       setOpen(false);
     }
-    setNewTitle("");
+    setNewName("");
   }
 
-  function removeCategori() {
+  function removeCategory() {
     onChange(null); // back to the default
   }
+
+  console.log(categories);
 
   return (
     <div className="flex flex-col gap-2">
       {editing && (
         <AddButton
           css={`
-            ${categori &&
+            ${category &&
             "text-dark-100 border-gray-700 opacity-40 bg-gray-100  disabled:pointer-events-none"} col-span-2 lg:min-w-full
           `}
           btnText="add category"
           onClick={() => setOpen(!open)}
           aria-expanded={open}
-          icon={open && !categori ? "xmark" : "add"}
+          icon={open && !category ? "xmark" : "add"}
         ></AddButton>
       )}
-      {open && !categori && (
+      {open && !category && (
         <div className="flex flex-col gap-2 bg-light-100 rounded-[10px] border-2 border-main-300 p-2">
-          {CATEGORIES.map((category) => (
-            <button
-              key={category.id}
-              type="button"
-              onClick={() => chooseCategori(category)}
-              className="flex items-center justify-between py-1 text-left"
-            >
-              {category.title}
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                viewBox="0 0 640 640"
-                className="h-5 w-5 text-dark-100"
-                aria-hidden="true"
+          {categories.length > 0 ? (
+            categories.map((category, i) => (
+              <button
+                key={i}
+                type="button"
+                onClick={() => chooseCategory(category)}
+                className="flex items-center justify-between py-1 text-left"
               >
-                <path
-                  fill="currentColor"
-                  d="M352 128C352 110.3 337.7 96 320 96C302.3 96 288 110.3 288 128L288 288L128 288C110.3 288 96 302.3 96 320C96 337.7 110.3 352 128 352L288 352L288 512C288 529.7 302.3 544 320 544C337.7 544 352 529.7 352 512L352 352L512 352C529.7 352 544 337.7 544 320C544 302.3 529.7 288 512 288L352 288L352 128z"
-                />
-              </svg>
-            </button>
-          ))}
-
+                {category.name}
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 640 640"
+                  className="h-5 w-5 text-dark-100"
+                  aria-hidden="true"
+                >
+                  <path
+                    fill="currentColor"
+                    d="M352 128C352 110.3 337.7 96 320 96C302.3 96 288 110.3 288 128L288 288L128 288C110.3 288 96 302.3 96 320C96 337.7 110.3 352 128 352L288 352L288 512C288 529.7 302.3 544 320 544C337.7 544 352 529.7 352 512L352 352L512 352C529.7 352 544 337.7 544 320C544 302.3 529.7 288 512 288L352 288L352 128z"
+                  />
+                </svg>
+              </button>
+            ))
+          ) : (
+            <p
+              className="p-1 text-left rounded-[10px]
+                    w-full border-2 border-dashed border-main-300 bg-main-100/40 text-main-400"
+            >
+              Create a new category
+            </p>
+          )}
           <div className="grid grid-cols-[2fr_1fr] gap-2 border-t-2 border-main-300  pt-2">
             <InputField
+              type="text"
               name="new_categori"
               placeholder="Or create a new category..."
-              value={newTitle}
+              value={newName}
               minlength={50}
-              onChange={(e) => setNewTitle(e.target.value)}
+              onChange={(e) => setNewName(e.target.value)}
               color="dark"
             />
             <Button
               buttonType="button"
               buttonText="create"
               onClick={createCategori}
-              disabled={!newTitle.trim()}
+              disabled={!newName.trim()}
             >
               Create
             </Button>
@@ -94,14 +105,14 @@ function AddWikiCategori({ categori, onChange, editing = true }) {
         </div>
       )}
 
-      {categori && (
+      {category && (
         <section className="flex items-center justify-between bg-light-100 rounded-[10px] border-2 border-main-300 px-3 py-1">
-          <p>{categori.title}</p>
+          <p>{category.name}</p>
           {editing && (
             <button
               type="button"
-              onClick={removeCategori}
-              aria-label={`Remove category ${categori.title}`}
+              onClick={removeCategory}
+              aria-label={`Remove category ${category.name}`}
               className="px-2 text-xl leading-none"
             >
               <svg

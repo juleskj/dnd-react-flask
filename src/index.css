@@ -1,7 +1,41 @@
 @import "tailwindcss";
 
+@theme {
+  --breakpoint-3xl: 1440px;
+  --breakpoint-tv: 2560px;
+
+  --color-dark-100: #171717;
+  --color-dark-200: #272727;
+  --color-dark-300: #515151;
+
+  --color-light-100: #f1f1f1;
+  --color-light-200: #d6d6d6;
+  --color-light-300: #6e6e73;
+
+  --color-main-100: #80cbc9;
+  --color-main-200: #86bdbb;
+  --color-main-300: #155352;
+  --color-main-400: #051414;
+
+  --color-accent-100: #ccbeec;
+  --color-accent-200: #9780cb;
+  --color-accent-300: #4b3874;
+  --color-accent-400: #1a0a3d;
+
+  --color-error-100: #a62628;
+  --color-errpr-200: #590b0c;
+
+  --color-error-100: #a62628;
+  --color-errpr-200: #590b0c;
+
+  --font-sans: "IBM Plex Sans", sans-serif;
+  --font-mono: "IBM Plex Mono", monospace;
+  --font-heading: "Fondamento", serif;
+}
+
 :root {
-  font: 18px/145% var(--sans);
+  font-family: var(--font-sans);
+
   letter-spacing: 0.18px;
 
   background: var(--color-light-100);
@@ -47,39 +81,6 @@ td {
   focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-main-300;
 }
 
-@theme {
-  --breakpoint-3xl: 1440px;
-  --breakpoint-tv: 2560px;
-
-  --color-dark-100: #171717;
-  --color-dark-200: #272727;
-  --color-dark-300: #515151;
-
-  --color-light-100: #f1f1f1;
-  --color-light-200: #d6d6d6;
-  --color-light-300: #6e6e73;
-
-  --color-main-100: #80cbc9;
-  --color-main-200: #86bdbb;
-  --color-main-300: #155352;
-  --color-main-400: #051414;
-
-  --color-accent-100: #ccbeec;
-  --color-accent-200: #9780cb;
-  --color-accent-300: #4b3874;
-  --color-accent-400: #1a0a3d;
-
-  --color-error-100: #a62628;
-  --color-errpr-200: #590b0c;
-
-  --color-error-100: #a62628;
-  --color-errpr-200: #590b0c;
-
-  --font-sans: "IBM Plex Sans", sans-serif;
-  --font-mono: "IBM Plex Mono", monospace;
-  --font-heading: "Fondamento", serif;
-}
-
 body {
   margin: 0;
 }
@@ -113,6 +114,7 @@ h2 {
     font-size: 20px;
   }
 }
+
 p {
   margin: 0;
 }
@@ -187,8 +189,7 @@ header {
   }
 
   --animate-confetti-fall: confetti-fall 4s linear infinite;
-  --animate-success-pop: success-pop 0.9s cubic-bezier(0.2, 1.4, 0.4, 1) 0.4s
-    both;
+  --animate-success-pop: success-pop 0.9s cubic-bezier(0.2, 1.4, 0.4, 1) 0.4s both;
 
   @keyframes confetti-fall {
     from {

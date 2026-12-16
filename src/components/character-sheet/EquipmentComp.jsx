@@ -5,7 +5,7 @@ const linedPaper = `
 
 const COINS = ["cp", "sp", "ep", "gp", "pp"];
 
-function EquipmentComp({ coins, onCoinChange, list, onListChange }) {
+function EquipmentComp({ coins, onCoinChange, list, onListChange, disabled }) {
   return (
     <section className="h-fit bg-light-100 flex w-full max-w-2xl flex-col overflow-hidden rounded-[10px] border-2 border-main-300">
       <div className="flex">
@@ -20,6 +20,7 @@ function EquipmentComp({ coins, onCoinChange, list, onListChange }) {
                 {coin}
               </span>
               <input
+                disabled={disabled}
                 id={`coin-${coin}`}
                 name={coin}
                 type="text"
@@ -36,6 +37,7 @@ function EquipmentComp({ coins, onCoinChange, list, onListChange }) {
         </div>
 
         <textarea
+          disabled={disabled}
           aria-label="Equipment"
           rows={12}
           value={list}

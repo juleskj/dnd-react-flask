@@ -1,65 +1,227 @@
 import MainLayout from "../../layouts/MainLayout";
-import { useParams } from "react-router";
-import fromSlug from "../../utils/FromSlug";
+import { useParams, useSearchParams, useNavigate } from "react-router";
 import Breadcrumb from "../../components/navigation/BreadCrumb";
 import GoToPageCard from "../../components/GoToPageCard";
 import EditButton from "../../components/EditButton";
 import SessionsOverview from "../../components/SessionsOverview";
+import { useState, useEffect } from "react";
+import AddButton from "../../components/AddButton";
+import JoinButton from "../../components/JoinButton";
+import AddNoteSVG from "../../assets/text-edit.svg";
+import ConfirmDelete from "../../components/ConfirmDelete";
 
 function SessionEntry() {
-  const { sessionSlug } = useParams();
+  const { campaignSlug, sessionSlug } = useParams();
+  const [session, setSession] = useState([]);
+  const [isOpen, setIsOpen] = useState(false);
+  const [openInputField, setOpenInputField] = useState(false);
+  const [isOwner, setIsOwner] = useState(false);
+  const [playerNote, setPlayerNote] = useState([]);
+  const [playerNoteInput, setPlayerNoteInput] = useState("");
+  const [participants, setParticipants] = useState([]);
+  const [isParticipating, setIsParticipating] = useState(true);
+
+  const [sessions, setSessions] = useState([]);
+
+  const [searchParams] = useSearchParams();
+
+  const campaign_pk = searchParams.get("campaign_id");
+  const session_pk = searchParams.get("session_id");
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    async function getSession() {
+      if (!session_pk) return;
+
+      try {
+        const response = await fetch(`/api/get-session/${session_pk}`, { credentials: "include" });
+
+        if (!response.ok) {
+          throw new Error("Could not fetch session");
+        }
+
+        const data = await response.json();
+        setIsParticipating(data.is_user_participating_in_session);
+        setSession(data.session);
+        setParticipants(data.participants);
+        setPlayerNote(data.player_note);
+        setIsOwner(data.is_user_creator);
+      } catch (error) {
+        console.error("Error fetching session:", error);
+      }
+    }
+
+    async function getSessions() {
+      if (!campaign_pk) return;
+
+      try {
+        const response = await fetch(`/api/get-sessions?campaign_pk=${campaign_pk}&limit=3`, { credentials: "include" });
+
+        if (!response.ok) {
+          throw new Error("Could not fetch sessions");
+        }
+
+        const data = await response.json();
+        setSessions(data.sessions);
+      } catch (error) {
+        console.error("Error fetching previous sessions:", error);
+      }
+    }
+    getSession();
+    getSessions();
+  }, [campaign_pk, session_pk]);
+
+  async function deleteSession() {
+    try {
+      const response = await fetch(`/api/delete-session/${session_pk}`, {
+        method: "DELETE",
+        credentials: "include",
+      });
+
+      if (!response.ok) {
+        throw new Error("Could not delete session");
+      }
+      navigate(`/campaigns/${campaignSlug}/sessions?campaign_id=${campaign_pk}`);
+    } catch (error) {
+      console.error("Error deleting session:", error);
+    }
+  }
+
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+    } catch (error) {
+      console.error("Could not copy link:", error);
+    }
+  }
+
+  async function participateInSession() {
+    try {
+      const response = await fetch(`/api/join-session/${session_pk}`, {
+        method: "POST",
+        credentials: "include",
+      });
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "Could not join session");
+      }
+
+      setIsParticipating(true);
+    } catch (error) {
+      console.error("Error join session:", error);
+    }
+  }
+
+  async function handleSubmit(e) {
+    e.preventDefault();
+    try {
+      const response = await fetch(`/api/create-player-note/${session_pk}`, {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ player_note: playerNoteInput }),
+      });
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "Could not create player note");
+      }
+      setPlayerNote({ player_note_text: data.player_note });
+      setPlayerNoteInput("");
+      setOpenInputField(false);
+    } catch (error) {
+      console.error("Error creating player_note:", error);
+    }
+  }
 
   return (
-    <MainLayout headerTitle={fromSlug(sessionSlug)} color="purple">
+    <MainLayout headerTitle={session.session_name} color="purple">
+      <ConfirmDelete isOpen={isOpen} deleteText="Are you sure you want to delete this session" onDelete={deleteSession} setIsOpen={setIsOpen}></ConfirmDelete>
       <Breadcrumb />
+      <div className="flex justify-between gap-2 mb-4">
+        <div className="w-40 sm:w-60">
+          <AddButton btnText="Copy link invite" icon="copy" onClick={copyLink} />
+        </div>
+        {!isParticipating && <JoinButton onClick={participateInSession} text="Join session" />}
+      </div>
       <section className="grid gap-6 border-solid border-2 rounded-lg p-6">
         <header className="flex justify-between">
-          <div>
-            <p>10-9 - 2026</p>
+          <div className="min-w-120">
+            <p>
+              {new Date(session.session_date).toLocaleString("da-DK", {
+                day: "2-digit",
+                month: "2-digit",
+                year: "numeric",
+                hour: "2-digit",
+                minute: "2-digit",
+              })}
+            </p>
             <span className="flex gap-1 mt-6">
               <p>Campaign:</p>
-              <p>World of Warcraft</p>
+              <p>{campaignSlug}</p>
             </span>
-            <h1 className="font-sans! text-4xl! font-light!">{fromSlug(sessionSlug)}</h1>
-            <h2 className="text-5xl!">The Battle of Azeroth </h2>
+            <h1 className="text-5xl!">{session.session_name}</h1>
           </div>
-          <EditButton side="right" />
+          {isOwner && (
+            <EditButton
+              side="right"
+              onEdit={() => {
+                navigate(`/campaigns/${campaignSlug}/sessions/edit-session?campaign_id=${campaign_pk}&session_id=${session_pk}`);
+              }}
+              onDelete={() => setIsOpen(true)}
+            />
+          )}
         </header>
         <section>
-          <p className="max-w-lg">
-            at the end of Legion, Sargeras stabbed the world with his huge sword. This caused the world soul of Azeroth to bleed Azerite, one of the most powerful substances known
-            in the World of Warcraft. It has many uses, it can be used as an energy source, but also as a really powerful weapon. Either way, both factions didn't want the other
-            one to get it, causing tensions between the two. Now, you remember that barely a minute ago I was talking about SI:7 spies in Orgrimmar. Well that's important, because
-            Sylvanas was aware of these spies. When they were among her ranks, she would pretend that the Horde was planning on taking over Silithus, causing a stronger presence of
-            Allinace, specifically night elves, in Silithus. Sylvanas was, however, playing the long game and she really wanted to break the Alliance with a much more menacing
-            plan. The deal between the Jailer and Sylvanas was to cause as much death as possible to feed the Jailer, which would in turn power up Sylvanas as well. So her plan was
-            to take over Darkshore and Teldrassil, kill a lot of night elves and their leader - Malfurion Stormrage. Together with Varok Saurfang, Sylvanas and Nathanos would lead
-            the charge. They tore through Darkshore and Saurfang even managed to capture Malfurion, but he let him go. Sylvanas, in her rage over this, came up with an even more
-            deadly plan - to burn down Teldrassil. So she did, causing a lot of death and a lot of souls to be sent into the Maw. The Night Elves, seeing that Elune did not help
-            them, saw this as a sign that their goddess abandoned them. In truth, Elune sensed the anima drought in Ardenweald, the Shadowlands realm of her sister - the Winter
-            Queen, and thought that the souls of the kaldorei from Teldrassil would help the drought. What Elune did not know was that all those souls were rerouted to the Maw.
-            Tyrande, in her rage, does a really dangerous ritual to become the Night Warrior which is basically the darkest aspect of Elune's power that is known to usually kill
-            the user. With this power, the Horde is succesfully fought back, but not without a lot of night elf death and destruction. The Alliance in return attacks Lordaeron. Oh
-            and Jaina's back now, being much more chill than we saw her in Mists of Pandaria and Legion and she also has a huge magic ship. Anyways, the Alliance manages to fight
-            their way into Lordaeron. Before entering the keep, Saurfang, disillusioned with the Horde, decides to surrender to the Alliance. See, Saurfang is an old orc, something
-            that is very rare in Warcraft, and he just wants a warrior's death. He wants to join his son, who died during Wrath of the Lich King after being used the Arthas. But
-            seeing no honor in this war, he willingly gives himself up to the Alliance. The Alliance breaks into the throne room, we get some nice cinematic parallels with Warcraft
-            3, Sylvanas runs away and blights the whole city, leaving it uninhabitable for both the living and the dead.
-          </p>
+          <p className="max-w-lg">{session.session_description}</p>
         </section>
-        <p>DM notes (private): "epic battle"</p>
-        <p>Player notes (public): "epic battle" </p>
-        <section className="grid md:grid-cols-3 gap-3">
-          <GoToPageCard cardTitle="Sargeras" additionalText="NPC" color="teal" />
-          <GoToPageCard cardTitle="Sargeras" additionalText="NPC" color="teal" />
-          <GoToPageCard cardTitle="Sargeras" additionalText="NPC" color="teal" />
-          <GoToPageCard cardTitle="Sargeras" additionalText="NPC" color="teal" />
+        {session.session_dm_notes && (
+          <div>
+            <p className="text-lg! font-semibold">DM notes (private): </p>
+            <p> {session.session_dm_notes}</p>
+          </div>
+        )}
+        {playerNote ? (
+          <div>
+            <p className="text-lg! font-semibold">Player notes: </p>
+            <p>{playerNote.player_note_text}</p>
+          </div>
+        ) : !openInputField ? (
+          <button onClick={() => setOpenInputField(true)} className="flex cursor-pointer text-lg! underline gap-2 items-center">
+            Add a note <img className="h-10" src={AddNoteSVG} alt="text edit icon" />
+          </button>
+        ) : (
+          <form className="sm:flex items-end gap-2" onSubmit={handleSubmit}>
+            <textarea
+              rows={7}
+              className="w-full sm:w-3/4 font-sans resize-none rounded-[10px] border-2 border-teal-800 bg-gray-100 px-5 py-3 text-base text-gray-900 placeholder:text-gray-500 transition focus:outline-none focus:ring-4 focus:ring-teal-800/20"
+              id="player-note"
+              name="player_note"
+              value={playerNoteInput}
+              onChange={(e) => setPlayerNoteInput(e.target.value)}
+              required
+            />
+
+            <button className="text-light-100 bg-main-300  p-2 rounded-[10px] w-fit cursor-pointer" type="submit">
+              Submit
+            </button>
+          </form>
+        )}
+        <section className="grid md:grid-cols-3 gap-3"></section>
+        <section>
+          <p className="text-lg! font-semibold">Participants:</p>
+          {participants.length > 0 && participants.map((participant) => <p key={participant.user_username}>{participant.user_username}</p>)}
         </section>
       </section>
-      <section className="my-12">
-        <h3 className="font-heading text-3xl! mb-2">Previous sessions</h3>
-        <SessionsOverview isResponsive />
-      </section>
+      {campaign_pk && (
+        <section className="my-12">
+          <h3 className="font-heading text-3xl! mb-2">Previous sessions</h3>
+          <SessionsOverview isResponsive sessions={sessions} />
+        </section>
+      )}
     </MainLayout>
   );
 }

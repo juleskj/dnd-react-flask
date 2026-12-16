@@ -1,18 +1,18 @@
 function EntryDetail({ listItem, remove, editing }) {
   return (
     <li
-      key={listItem.id}
+      key={listItem.detail_pk}
       className={` ${editing && "border-2 border-main-300 px-4 bg-light-100"}  py-2  rounded-[10px] w-full flex flex-row items-center justify-between`}
     >
       <p>
-        <span>{listItem.entry_list_title}:</span>
-        {listItem.entry_list_value}
+        <span>{listItem.title}:</span>
+        {listItem.value}
       </p>
       {remove && (
         <button
           type="button"
-          onClick={() => remove(listItem.id)}
-          aria-label={`Remove ${listItem.entry_list_title}`}
+          onClick={() => remove(listItem.detail_pk)}
+          aria-label={`Remove ${listItem.title}`}
         >
           <svg
             xmlns="http://www.w3.org/2000/svg"
