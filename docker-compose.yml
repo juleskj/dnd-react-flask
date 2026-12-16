@@ -16,12 +16,14 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.client
+      args:
+        FLASK_ENV: ${FLASK_ENV:-dev}
     image: client-1
     env_file:
       - ./api/.env-${FLASK_ENV}
     restart: unless-stopped
     ports:
-      - "3000:80"
+      - "127.0.0.1:3000:80"
     depends_on:
       - api
   mariadb:
