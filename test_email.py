@@ -1,8 +1,12 @@
 import os
 import smtplib
 from dotenv import load_dotenv
+from pathlib import Path
 
-load_dotenv("api/.env")
+env = os.getenv("FLASK_ENV", "dev")
+env_path = Path(__file__).resolve().parent / f".env-{env}"
+load_dotenv(env_path)
+
 email = os.getenv("EMAIL_ADDRESS")
 password = os.getenv("EMAIL_PASSWORD")
 
