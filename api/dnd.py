@@ -10,7 +10,8 @@ from icecream import ic
 from pathlib import Path
 from dotenv import load_dotenv
 
-env_path = Path(__file__).resolve().parent / ".env"
+env = os.getenv("FLASK_ENV", "dev")
+env_path = Path(__file__).resolve().parent / f".env-{env}"
 load_dotenv(env_path)
 
 

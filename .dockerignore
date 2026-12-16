@@ -1,2 +1,3 @@
 **/node_modules
-api/.env
+api/.env-dev
+api/.env-prod
