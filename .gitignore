@@ -32,5 +32,6 @@ __pycache__
 
 
 # Environment files (real secrets stay local)
-.env
+.env-dev
+.env-prod
 !.env.example
