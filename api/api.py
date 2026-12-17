@@ -34,8 +34,8 @@ app.register_blueprint(sessions, url_prefix="/api")
 
 
 app.config.update(
-    SESSION_COOKIE_HTTPONLY=True,       # kan ikke læses med JavaScript
-    SESSION_COOKIE_SAMESITE="Strict",   # sendes ikke med requests fra andre sites
+    SESSION_COOKIE_HTTPONLY=True,    # kan ikke læses med JavaScript
+    SESSION_COOKIE_SAMESITE="Lax",   # sendes ikke med requests fra andre sites
     SESSION_COOKIE_SECURE=os.getenv("FLASK_ENV") == "prod",  # kun over HTTPS
     PERMANENT_SESSION_LIFETIME=timedelta(hours=2),  # gælder når session.permanent = True
 )
