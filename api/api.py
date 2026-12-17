@@ -5,6 +5,7 @@ from pathlib import Path
 from flask import Flask, session
 from dotenv import load_dotenv
 from icecream import ic
+from datetime import timedelta
 
 load_dotenv()
 
@@ -19,6 +20,8 @@ BASE_DIR = Path(__file__).resolve().parent
 
 app = Flask(__name__, template_folder=str(BASE_DIR / "templates"))
 
+
+
 app.secret_key = os.getenv("SECRET_KEY")
 
 # Register blueprints
@@ -28,6 +31,14 @@ app.register_blueprint(home)
 app.register_blueprint(users, url_prefix="/api")
 app.register_blueprint(campaigns, url_prefix="/api")
 app.register_blueprint(sessions, url_prefix="/api")
+
+
+app.config.update(
+    SESSION_COOKIE_HTTPONLY=True,       # kan ikke læses med JavaScript
+    SESSION_COOKIE_SAMESITE="Strict",   # sendes ikke med requests fra andre sites
+    SESSION_COOKIE_SECURE=os.getenv("FLASK_ENV") == "prod",  # kun over HTTPS
+    PERMANENT_SESSION_LIFETIME=timedelta(hours=2),  # gælder når session.permanent = True
+)
 
 
 @app.post("/api/logout")
@@ -41,4 +52,4 @@ def logout():
 
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run(debug=os.getenv("FLASK_ENV") != "prod")
