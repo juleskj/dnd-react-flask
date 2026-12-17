@@ -6,8 +6,10 @@ from werkzeug.security import generate_password_hash
 from werkzeug.security import check_password_hash
 import time
 import traceback
+import os
 
 users = Blueprint("users", __name__)
+frontend_url = os.getenv("WEB_URL", "http://localhost:5173")
 
 
 @users.route("/create-user", methods=["POST"])
@@ -38,10 +40,12 @@ def create_user():
         q = "INSERT INTO user_roles VALUES (%s, 1)"
         cursor.execute(q, (user_pk,))
         db.commit()
+        verification_url = f"{frontend_url}/verify-account/{user_verification_key}"
+
         email_verify_account = render_template(
-            "emails/verify_account.html",
-            user_verification_key=user_verification_key,
+            "emails/verify_account.html", verification_url=verification_url
         )
+
         dnd.send_email(user_email, "Verify your account", email_verify_account)
         return {"message": "User signed up successfully"}, 201
 
@@ -252,9 +256,10 @@ def send_password_link():
             return "error: email not found", 400
 
         user_pk = user["user_pk"]
+        reset_password_url = f"{frontend_url}/new-password/{user_pk}"
         email_reset_password = render_template(
             "emails/reset_password.html",
-            user_pk=user_pk,
+            reset_password_url=reset_password_url,
         )
         dnd.send_email(user_email, "Reset your password", email_reset_password)
         return {"message": "Email sent successfully"}, 201
