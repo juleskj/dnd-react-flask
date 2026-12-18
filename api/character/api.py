@@ -7,54 +7,7 @@ import  json, time, uuid, os
 
 import validate as v
 
-
-
 character = Blueprint('character', __name__)
-
-
-@character.route('/api/character-owner/<character_pk>', methods=['GET'])
-def get_character_owner(character_pk):
-    try:
-        user = dnd.validate_user()
-
-        if not user:
-            return {"error": "You must be logged in"}, 401
-
-        user_pk = user["user_pk"]
-
-        db, cursor = dnd.db()
-
-        q = """
-            SELECT EXISTS (
-                SELECT 1
-                FROM characters
-                WHERE character_pk = %s
-                  AND user_fk = %s
-            ) AS owns_character
-        """
-
-        cursor.execute(q, (character_pk, user_pk))
-        result = cursor.fetchone()
-
-        return {"is_owner": bool(result["owns_character"])}, 200
-
-    except Exception as ex:
-        if (len(ex.args) >= 2
-            and isinstance(ex.args[1], int)
-            and 400 <= ex.args[1] < 500):
-            return {"error": ex.args[0]}, ex.args[1]
-
-                    
-        return {"error": "Something went wrong"}, 500
-
-    
-    finally:
-        if "db" in locals():
-            db.close()
-        if "cursor" in locals():
-            cursor.close()
-        
-
 
 
 @character.route('/api/create-character-view', methods=['POST','GET'])
@@ -308,7 +261,7 @@ def delete_char_sheet(character_pk):
         cursor.execute(q,(user_pk,character_pk))
         row = cursor.fetchone()
         if not row:
-            return {"error": "Unauthorized, you dont own this character"}, 401
+            return {"error": "Unauthorized, you dont own this character"}, 403
 
         q="DELETE FROM `characters` WHERE `character_pk`=%s AND `user_fk`=%s"
         cursor.execute(q,(character_pk,user_pk))
@@ -491,7 +444,9 @@ def delete_character_to_campaign():
 
         user_pk = user["user_pk"]
        
-        data = request.get_json()
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict):
+            return {"error": "Invalid request body"}, 400
 
         campaign_fk = data.get("campaign_fk")
         character_fk = data.get("character_fk")
@@ -527,7 +482,7 @@ def delete_character_to_campaign():
             "message": "Character removed from campaign",
             "campaign_fk": campaign_fk,
             "character_fk": character_fk
-        }, 201
+        }, 200
 
     except Exception as ex:
         if "db" in locals():

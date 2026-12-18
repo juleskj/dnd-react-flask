@@ -103,6 +103,8 @@ def login():
             "user_email": user["user_email"],
         }
 
+        session.permanent = True
+
         return {"message": "User logged in successfully"}, 201
 
     except Exception as ex:
@@ -198,7 +200,7 @@ def get_user():
         db, cursor = dnd.db()
         q = "SELECT user_roles.role_fk FROM user_roles WHERE user_roles.user_fk = %s"
         cursor.execute(q, (user["user_pk"],))
-        user_role = cursor.fetchone()
+        user_role = cursor.fetchone() 
 
         return {"user": user, "user_role": user_role["role_fk"]}, 200
     except Exception as ex:
