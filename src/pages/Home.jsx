@@ -17,8 +17,14 @@ function Home() {
         <div className="h-24 bg-main-300 md:h-30" />
 
         <div className="  flex flex-col items-center gap-3 bg-dark-100 px-4 pb-6 md:flex-row-reverse md:justify-start md:gap-8 md:pb-4">
-          <img src={scryWizard} alt="" className="relative -mt-20 size-40 shrink-0 rounded-full bg-light-100 object-cover md:-mt-27 md:size-50" />
-          <h1 className="text-center text-3xl text-light-100 md:text-4xl">Welcome adventure</h1>
+          <img
+            src={scryWizard}
+            alt=""
+            className="relative -mt-20 size-40 shrink-0 rounded-full bg-light-100 object-cover md:-mt-27 md:size-50"
+          />
+          <h1 className="text-center text-3xl text-light-100 md:text-4xl">
+            Welcome adventure
+          </h1>
         </div>
       </section>
 
@@ -27,7 +33,10 @@ function Home() {
         <span className="bg-main-300 w-0.5 h-20 lg:h-30 rounded-[10px] my-2 mx-auto"></span>
         <div className="lg:w-[70%] grid">
           <article className="border-t-2 border-main-300 py-3">
-            <Link className="grid grid-cols-[65%_35%] items-center lg:w-[65%] group" to="/campaigns">
+            <Link
+              className="grid grid-cols-[65%_35%] items-center lg:w-[65%] group"
+              to="/campaigns"
+            >
               <h3>Campaigns</h3>
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -45,12 +54,19 @@ function Home() {
             <ul className="*:py-2 *:pl-10 lg:w-[45%]">
               {homeData?.campaigns?.length > 0 &&
                 homeData.campaigns.map((campaign) => (
-                  <ListLink key={campaign.campaign_pk} to={`/campaigns/${toSlug(campaign.campaign_name)}`} name={campaign.campaign_name}></ListLink>
+                  <ListLink
+                    key={campaign.campaign_pk}
+                    to={`/campaigns/${campaign.campaign_name}?campaign_id=${campaign.campaign_pk}`}
+                    name={campaign.campaign_name}
+                  ></ListLink>
                 ))}
             </ul>
           </article>
           <article className="border-t-2 border-main-300 grid py-3">
-            <Link className="grid grid-cols-[65%_35%] lg:w-[65%] group" to="/character">
+            <Link
+              className="grid grid-cols-[65%_35%] lg:w-[65%] group"
+              to="/character"
+            >
               <h3>Character sheets</h3>
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -68,12 +84,19 @@ function Home() {
             <ul className="*:py-2 *:pl-10 lg:w-[45%]">
               {homeData?.characters?.length > 0 &&
                 homeData.characters.map((character) => (
-                  <ListLink key={character.character_pk} to={`/character/${toSlug(character.character_pk)}`} name={character.character_name}></ListLink>
+                  <ListLink
+                    key={character.character_pk}
+                    to={`/character/${toSlug(character.character_pk)}`}
+                    name={character.character_name}
+                  ></ListLink>
                 ))}
             </ul>
           </article>
           <article className="border-t-2 border-main-300 py-3">
-            <Link className="grid grid-cols-[65%_35%] lg:w-[65%] group" to="/calendar">
+            <Link
+              className="grid grid-cols-[65%_35%] lg:w-[65%] group"
+              to="/calendar"
+            >
               <h3>Calendar</h3>
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -89,7 +112,10 @@ function Home() {
             </Link>
           </article>
           <article className="border-t-2 border-main-300 py-3">
-            <Link className="grid grid-cols-[65%_35%] lg:w-[65%] group" to="/wiki">
+            <Link
+              className="grid grid-cols-[65%_35%] lg:w-[65%] group"
+              to="/wiki"
+            >
               <h3>Wiki</h3>
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -104,7 +130,14 @@ function Home() {
               </svg>
             </Link>
             <ul className="*:py-2 *:pl-10 lg:w-[45%]">
-              {homeData?.wikis?.length > 0 && homeData.wikis.map((wiki) => <ListLink key={wiki.wiki_pk} to={`/wiki/${toSlug(wiki.wiki_name)}`} name={wiki.wiki_name}></ListLink>)}
+              {homeData?.wikis?.length > 0 &&
+                homeData.wikis.map((wiki) => (
+                  <ListLink
+                    key={wiki.wiki_pk}
+                    to={`/wiki/${toSlug(wiki.wiki_name)}`}
+                    name={wiki.wiki_name}
+                  ></ListLink>
+                ))}
             </ul>
           </article>
         </div>
