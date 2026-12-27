@@ -257,7 +257,7 @@ def delete_char_sheet(character_pk):
         db, cursor = dnd.db()
         db.start_transaction()
         
-        q="SELECT `character_pk` FROM `characters` WHERE `user_fk` =%s `character_pk`=%s"
+        q="SELECT `character_pk` FROM `characters` WHERE `user_fk` =%s AND `character_pk`=%s"
         cursor.execute(q,(user_pk,character_pk))
         row = cursor.fetchone()
         if not row:

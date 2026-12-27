@@ -629,7 +629,7 @@ def delete_entry(slug):
     user = dnd.validate_user()
         
     if not user:
-            return {"error": "You must be logged in"}, 401
+        return {"error": "You must be logged in"}, 401
                    
     
     try:
@@ -637,9 +637,16 @@ def delete_entry(slug):
             return {"error": "Invalid character id"}, 400
         
         entry_pk = slug
+        user_pk = user["user_pk"]
         
         db,cursor = dnd.db()
         db.start_transaction()
+
+        wiki = v.get_owned_entry_wiki(cursor, entry_pk, user_pk)
+                
+        if not wiki:
+            db.rollback()
+            return {"error": "this entry is not your"}, 403
 
         blockQ="SELECT `block_content`,`block_type` FROM `wiki_blocks` WHERE `entry_fk` = %s"
         cursor.execute(blockQ,(entry_pk,))

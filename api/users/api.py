@@ -7,6 +7,7 @@ from werkzeug.security import check_password_hash
 import time
 import traceback
 import os
+import secrets, hashlib, time
 
 users = Blueprint("users", __name__)
 frontend_url = os.getenv("WEB_URL", "http://localhost:5173")
@@ -23,7 +24,7 @@ def create_user():
         user_activated_at = 0
         user_hashed_password = generate_password_hash(user_password)
 
-        q = "INSERT INTO users VALUES (%s, %s, %s, %s, %s, %s, 0, 0 )"
+        q = "INSERT INTO users VALUES (%s, %s, %s, %s, %s, %s, 0, 0, NULL,NULL )"
         db, cursor = dnd.db()
         db.start_transaction()
         cursor.execute(
@@ -248,19 +249,34 @@ def verify_account(verification_key):
 def send_password_link():
     try:
         user_email = dnd.validate_user_email()
+
         db, cursor = dnd.db()
-        q = "SELECT * from users WHERE user_email = %s"
+
+        q = "SELECT user_pk from users WHERE user_email = %s"
         cursor.execute(q, (user_email,))
         user = cursor.fetchone()
+        
         if not user:
             return "error: email not found", 400
 
+        token = secrets.token_urlsafe(32)
         user_pk = user["user_pk"]
-        reset_password_url = f"{frontend_url}/new-password/{user_pk}"
+        token_hash = hashlib.sha256(token.encode()).hexdigest()
+        expires = int(time.time()) + 3600  # 1 time
+
+        q = """UPDATE users SET reset_token_hash=%s, reset_token_expires=%s WHERE user_pk=%s"""
+        cursor.execute(q, (token_hash, expires, user_pk))
+        db.commit()
+
+        # use token insted of the actually user pk.
+        reset_password_url = f"{frontend_url}/new-password/{token}"
+        
         email_reset_password = render_template(
             "emails/reset_password.html",
             reset_password_url=reset_password_url,
         )
+
+        
         dnd.send_email(user_email, "Reset your password", email_reset_password)
         return {"message": "Email sent successfully"}, 201
     except Exception as ex:
@@ -275,19 +291,25 @@ def send_password_link():
             cursor.close()
 
 
-@users.route("/reset-password/<id>", methods=["POST"])
-def reset_password(id):
+@users.route("/reset-password/<token>", methods=["POST"])
+def reset_password(token):
     try:
-        user_pk = id
+        token_hash = hashlib.sha256(token.encode()).hexdigest()
+        now = int(time.time())
         user_password = dnd.validate_user_password_confirm()
         user_hashed_password = generate_password_hash(user_password)
 
         db, cursor = dnd.db()
-        q = "UPDATE users SET user_password = %s WHERE user_pk = %s"
-        cursor.execute(q, (user_hashed_password, user_pk))
 
-        if cursor.rowcount != 1:
-            raise Exception("Invalid user", 400)
+        q = """SELECT user_pk FROM users WHERE reset_token_hash=%s AND reset_token_expires > %s"""
+        cursor.execute(q, (token_hash, now))
+        row = cursor.fetchone()
+        if not row:
+            return {"error": "Invalid or expired link"}, 400
+
+        user_pk = row["user_pk"]
+        q = """UPDATE users SET user_password=%s, reset_token_hash=NULL, reset_token_expires=NULL WHERE user_pk=%s"""
+        cursor.execute(q, (user_hashed_password, user_pk))
         db.commit()
 
         return {"message": "Password has been updated"}, 201
