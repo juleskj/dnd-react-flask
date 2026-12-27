@@ -8,10 +8,12 @@ import time
 import traceback
 import os
 import secrets, hashlib, time
+from dotenv import load_dotenv
+from pathlib import Path
 
 users = Blueprint("users", __name__)
-frontend_url = os.getenv("WEB_URL", "http://localhost:5173")
 
+frontend_url = os.getenv("WEB_URL", "http://localhost:5173")
 
 @users.route("/create-user", methods=["POST"])
 def create_user():

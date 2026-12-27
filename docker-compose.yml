@@ -9,6 +9,7 @@ services:
       - ./api/.env-${FLASK_ENV:-dev}
     environment:
       DB_HOST: mariadb
+      FLASK_ENV: ${FLASK_ENV:-dev}
     depends_on:
       - mariadb
 
@@ -29,7 +30,7 @@ services:
     container_name: dnd_mariadb
     restart: unless-stopped
     environment:
-      MYSQL_ROOT_PASSWORD: MyPasswordForYou
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
       MYSQL_DATABASE: dnd
     volumes:
       - mariadb_data:/var/lib/mysql

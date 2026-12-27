@@ -7,12 +7,6 @@ from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 import smtplib
 from icecream import ic
-from pathlib import Path
-from dotenv import load_dotenv
-
-env = os.getenv("FLASK_ENV", "dev")
-env_path = Path(__file__).resolve().parent / f".env-{env}"
-load_dotenv(env_path)
 
 
 def db():

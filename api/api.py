@@ -1,13 +1,13 @@
-import time
 import os
-from pathlib import Path
-
 from flask import Flask, session
 from dotenv import load_dotenv
 from icecream import ic
 from datetime import timedelta
+from pathlib import Path
 
-load_dotenv()
+BASE_DIR = Path(__file__).resolve().parent
+env = os.getenv("FLASK_ENV", "dev")
+load_dotenv(BASE_DIR / f".env-{env}") 
 
 from users.api import users
 from campaigns.api import campaigns
@@ -16,12 +16,8 @@ from wikipedia.api import wiki
 from character.api import character
 from home.api import home
 
-BASE_DIR = Path(__file__).resolve().parent
 
 app = Flask(__name__, template_folder=str(BASE_DIR / "templates"))
-
-
-
 app.secret_key = os.getenv("SECRET_KEY")
 
 # Register blueprints
