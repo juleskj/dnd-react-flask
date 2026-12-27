@@ -35,3 +35,5 @@ __pycache__
 .env-dev
 .env-prod
 !.env.example
+
+docker-compose.override.yml
