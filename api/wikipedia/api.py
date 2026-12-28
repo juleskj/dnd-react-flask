@@ -3,7 +3,8 @@ from icecream import ic
 
 import dnd
 import traceback, os, uuid, json
-
+import re
+from flask import send_from_directory
 from wikipedia import wikipedia_helpers as wh
 import validate as v
 
@@ -13,9 +14,19 @@ wiki = Blueprint('wiki', __name__)
 
 # Get block image
 ###################################################### 
-###################################################### 
+######################################################
+ALLOWED_EXT = {"png", "jpg", "webp"}
+REGEX_UUID4_WITHOUT_DASHES = (
+    r"^[0-9a-f]{8}[0-9a-f]{4}4[0-9a-f]{3}"
+    r"[89ab][0-9a-f]{3}[0-9a-f]{12}$"
+)
+ 
 @wiki.get('/api/block-images/<filename>')
 def block_image(filename):
+    base, _, ext = filename.partition(".")
+    if ext not in ALLOWED_EXT or not re.match(REGEX_UUID4_WITHOUT_DASHES, base):
+        return {"error": "Not found"}, 404
+    
     return send_from_directory(os.path.abspath(wh.BLOCK_IMAGE_FOLDER), filename)
 
 

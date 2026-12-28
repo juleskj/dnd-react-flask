@@ -9,7 +9,7 @@ def validate_text(text: str) -> str:
         raise ValueError("Content must be text")
     text = text.replace("\r\n", "\n").strip()
     if not TEXT_RE.fullmatch(text):
-        raise ValueError("Text can be at most 10000 characters and cannot contain < or >")
+        raise Exception("Text can be at most 10000 characters and cannot contain < or >",400)
     return text
 
 
@@ -74,12 +74,12 @@ def save_character_image(data_url):
     mime = header.removeprefix("data:").removesuffix(";base64")
 
     if mime not in IMAGE_TYPES or not encoded:
-        raise ValueError("Image type not allowed")
+        raise Exception("Image type not allowed", 400)
 
     raw = base64.b64decode(encoded, validate=True)
 
     if len(raw) > MAX_IMAGE_SIZE:
-        raise ValueError("Image is larger than 1 MB")
+        raise Exception("Image is larger than 1 MB", 400)
 
     filename = f"{uuid.uuid4().hex}.{IMAGE_TYPES[mime]}"
 

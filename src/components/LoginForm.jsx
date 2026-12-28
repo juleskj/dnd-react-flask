@@ -3,7 +3,17 @@ import Toast from "./Toast";
 import Button from "./Button";
 import { useNavigate } from "react-router";
 
-export default function LoginForm({ children, formTitle, buttonText, formMethod = "POST", successHeader, successMessage, errorMessage, api, redirectTo }) {
+export default function LoginForm({
+  children,
+  formTitle,
+  buttonText,
+  formMethod = "POST",
+  successHeader,
+  successMessage,
+  errorMessage,
+  api,
+  redirectTo,
+}) {
   const [showToast, setShowToast] = useState(false);
   const [toast, setToast] = useState({
     state: "success",
@@ -40,14 +50,10 @@ export default function LoginForm({ children, formTitle, buttonText, formMethod 
         body: JSON.stringify(formValues),
       });
 
-      // if (!response.ok) {
-      //   throw new Error(errorMessage);
-      // }
-      if (!response.ok) {
-        const errorData = await response.text();
-        console.error("API error:", response.status, errorData);
+      const data = await response.json().catch(() => ({}));
 
-        throw new Error(errorData || errorMessage);
+      if (!response.ok) {
+        throw new Error(data.error || errorMessage); // use the server's message
       }
 
       setToast({
@@ -61,12 +67,12 @@ export default function LoginForm({ children, formTitle, buttonText, formMethod 
 
       if (redirectTo) navigate(redirectTo);
     } catch (error) {
-      console.error(errorMessage, error);
+      console.error(error);
 
       setToast({
         state: "error",
         toastHeader: "Something went wrong",
-        toastMessage: errorMessage,
+        toastMessage: error.message || errorMessage,
       });
 
       handleShow();
@@ -75,9 +81,20 @@ export default function LoginForm({ children, formTitle, buttonText, formMethod 
 
   return (
     <section>
-      <Toast state={toast.state} toastMessage={toast.toastMessage && toast.toastMessage} toastHeader={toast.toastHeader} showToast={showToast}></Toast>
-      <h1 className="text-6xl text-left font-heading text-light-100!">{formTitle}</h1>
-      <form onSubmit={handleSubmit} className="grid gap-y-4 text-left" method={formMethod}>
+      <Toast
+        state={toast.state}
+        toastMessage={toast.toastMessage && toast.toastMessage}
+        toastHeader={toast.toastHeader}
+        showToast={showToast}
+      ></Toast>
+      <h1 className="text-6xl text-left font-heading text-light-100!">
+        {formTitle}
+      </h1>
+      <form
+        onSubmit={handleSubmit}
+        className="grid gap-y-4 text-left"
+        method={formMethod}
+      >
         {children}
         <Button buttonText={buttonText} buttonType />
       </form>

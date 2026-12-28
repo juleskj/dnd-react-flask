@@ -8,8 +8,7 @@ import time
 import traceback
 import os
 import secrets, hashlib, time
-from dotenv import load_dotenv
-from pathlib import Path
+
 
 users = Blueprint("users", __name__)
 
@@ -80,6 +79,9 @@ def create_user():
             db.close()
 
 
+MAX_ATTEMPTS = 5
+WINDOW_SECONDS = 15 * 60   # 15 minutter
+
 @users.route("/login", methods=["POST"])
 @dnd.no_cache
 def login():
@@ -87,34 +89,65 @@ def login():
         user_email = dnd.validate_user_email()
         user_password = dnd.validate_user_password()
 
-        q = "SELECT * FROM users JOIN user_roles ON users.user_pk = user_roles.user_fk WHERE user_email = %s"
+        ip = request.headers.get("X-Real-IP") or request.remote_addr
+        cutoff = int(time.time()) - WINDOW_SECONDS
+
         db, cursor = dnd.db()
+
+        # --- rate limit: per IP ---
+        q = "SELECT COUNT(*) AS counts FROM login_attempts WHERE attempt_time > %s AND ip = %s"
+        cursor.execute(q, (cutoff, ip))
+        if cursor.fetchone()["counts"] >= MAX_ATTEMPTS:
+            raise Exception("too many login attempts", 429)
+
+        # --- rate limit: per account ---
+        q = "SELECT COUNT(*) AS counts FROM login_attempts WHERE attempt_time > %s AND user_email = %s"
+        cursor.execute(q, (cutoff, user_email))
+        if cursor.fetchone()["counts"] >= MAX_ATTEMPTS:
+            raise Exception("too many login attempts", 429)
+
+        q = ("SELECT * FROM users JOIN user_roles ON users.user_pk = user_roles.user_fk "
+             "WHERE user_email = %s")
         cursor.execute(q, (user_email,))
         user = cursor.fetchone()
-        if not user:
-            raise Exception("user not found", 400)
 
-        if not check_password_hash(user["user_password"], user_password):
+        # same message whether the email is unknown or the password is wrong
+        if not user or not check_password_hash(user["user_password"], user_password):
+            q = "INSERT INTO login_attempts (ip, user_email, attempt_time) VALUES (%s, %s, %s)"
+            cursor.execute(q, (ip, user_email, int(time.time())))
+            db.commit()
+
+            # how many failures now (incl. this one) for the account → warn near the limit
+            q = "SELECT COUNT(*) AS counts FROM login_attempts WHERE attempt_time > %s AND user_email = %s"
+            cursor.execute(q, (cutoff, user_email))
+            remaining = MAX_ATTEMPTS - cursor.fetchone()["counts"]
+
+            if remaining == 1:
+                raise Exception("invalid credentials - 1 attempt left before lockout", 400)
             raise Exception("invalid credentials", 400)
 
         if user["user_verification_key"] != "":
             raise Exception("user not verified", 400)
+
+        # success: reset counters
+        q = "DELETE FROM login_attempts WHERE ip = %s OR user_email = %s"
+        cursor.execute(q, (ip, user_email))
+        db.commit()
 
         session["user"] = {
             "user_pk": user["user_pk"],
             "user_username": user["user_username"],
             "user_email": user["user_email"],
         }
-
         session.permanent = True
-
         return {"message": "User logged in successfully"}, 201
 
     except Exception as ex:
         ic(ex)
+        if len(ex.args) > 1 and ex.args[1] == 429:
+            return {"error": ex.args[0]}, 429
         if len(ex.args) > 1 and ex.args[1] == 400:
             return {"error": ex.args[0]}, 400
-
         return {"error": "Login failed"}, 500
 
     finally:
