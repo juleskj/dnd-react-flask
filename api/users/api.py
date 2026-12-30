@@ -12,7 +12,7 @@ import secrets, hashlib, time
 
 users = Blueprint("users", __name__)
 
-frontend_url = os.getenv("WEB_URL", "http://localhost:5173")
+frontend_url = os.getenv("WEB_URL", "http://localhost:3000")
 
 @users.route("/create-user", methods=["POST"])
 def create_user():
